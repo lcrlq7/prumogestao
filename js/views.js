@@ -250,6 +250,8 @@
     const hidden = new Set(lay.hidden || []);
     return order.map(id => blocks.find(b => b.id === id)).filter(b => !hidden.has(b.id));
   };
+  // "Ver mais": continua aberta depois de redesenhar a tela, se a pessoa abriu
+  V.moreOpen = key => (P.state.moreOpen || {})[key] ? 'open' : '';
   V.dashRender = (u, head, blocks) => {
     P.state._dashBlocks = blocks.map(b => ({ id: b.id, title: b.title }));
     const shown = V.dashLayout(u, blocks);
@@ -257,7 +259,7 @@
     const main = shown.filter(b => !b.more), more = shown.filter(b => b.more);
     // painéis secundários ficam recolhidos para a tela inicial não ficar poluída
     return `${head}<div class="dash">${main.map(one).join('') || (more.length ? '' : V.card('', V.empty('Todos os blocos estão ocultos. Use "Personalizar" para escolher o que aparece.', 'grid')))}</div>
-      ${more.length ? `<details class="more-box" data-more="dash"><summary>${icon('down')}<span>Ver mais painéis (${more.length})</span></summary><div class="dash">${more.map(one).join('')}</div></details>` : ''}`;
+      ${more.length ? `<details class="more-box" data-more="dash" ${V.moreOpen('dash')}><summary>${icon('down')}<span>Ver mais painéis (${more.length})</span></summary><div class="dash">${more.map(one).join('')}</div></details>` : ''}`;
   };
   V.dashTools = () => V.btn('Personalizar', { act: 'customizeDash', icon: 'sliders', cls: 'ghost' }) + V.btn('Apresentar', { act: 'presentMode', icon: 'monitor', cls: 'ghost' });
 
@@ -391,7 +393,7 @@
         ${V.kpi('Tarefas concluídas', F.n(sm.tasks), { sub: 'no mês' })}
         ${V.kpi('Tarefas pendentes', pendTasks.length, { sub: pendTasks.filter(t => t.due && t.due < D.iso(P.today())).length + ' em atraso', go: own ? 'atividades' : null })}
       </div>
-      <details class="more-box" data-more="emp"><summary>${icon('down')}<span>Gráficos, metas e detalhes</span></summary>
+      <details class="more-box" data-more="emp" ${V.moreOpen('emp')}><summary>${icon('down')}<span>Gráficos, metas e detalhes</span></summary>
       <div class="grid g-2-1">
         ${V.card('Pontos produzidos por semana', C.slot({ type: 'bars', data: weeks.map(w => ({ label: w.label, value: w.points, partial: w.partial, tip: `Semana de ${w.label}${w.partial ? ' (em andamento)' : ''}: ${F.n(w.points)} pts${load ? ' · ' + F.pct0(w.util) : ''}` })), ref: load ? { values: weeks.map(w => w.capacity), label: 'Capacidade' } : null, height: 250, aria: 'Pontos por semana' }), { sub: 'Últimas 12 semanas · a semana atual é parcial' })}
         ${V.card('Distribuição das atividades', acts.rows.length ? C.hbars(acts.rows.slice(0, 7).map(r => ({ label: r.act.name, value: r.points, valueLabel: F.n(r.points) + ' pts', tip: `${r.act.name}: ${F.n(r.qty, 2)} × ${F.n(r.act.weight, 2)}` }))) : V.empty('Sem lançamentos no período.'), { sub: p.label + ' · ' + F.n(acts.total) + ' pts' })}

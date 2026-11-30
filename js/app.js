@@ -10,7 +10,12 @@
   };
 
   // gráficos dentro de "Ver mais" precisam ser desenhados quando a caixa abre (fechada ela não tem largura)
-  document.addEventListener('toggle', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('more-box') && t.open && P.charts) P.charts.hydrate(); }, true);
+  // e a caixa lembra se está aberta: sem isso, qualquer clique que redesenha a tela (ex.: trocar Semana/Mês) a fechava
+  document.addEventListener('toggle', ev => {
+    const t = ev.target; if (!t || !t.classList || !t.classList.contains('more-box')) return;
+    if (t.dataset.more) (P.state.moreOpen = P.state.moreOpen || {})[t.dataset.more] = t.open;
+    if (t.open && P.charts) P.charts.hydrate();
+  }, true);
 
   // menu "⋯" das linhas: abre ao lado do botão (fora da tabela, para não ser cortado) e fecha ao clicar fora ou em uma opção
   const closeRowMenus = except => document.querySelectorAll('details.row-menu[open]').forEach(d => { if (d !== except) d.removeAttribute('open'); });
