@@ -55,16 +55,17 @@
     return `🎉 Hoje é um dia especial no Prumo! ${nome} completa ${anos} ano${anos > 1 ? 's' : ''} de empresa. Ao longo desse tempo, foram muitas entregas, aprendizados e parcerias construídas dia após dia. Obrigado por fazer parte dessa caminhada — que venham muitos anos mais! 👏`;
   };
 
-  // Publica no mural (uma vez por pessoa/ano): id fixo evita duplicar mesmo se mais de uma pessoa
-  // logar no mesmo dia, antes de sincronizar. Quem "reconhece" fica em branco (mostra "Gestão").
-  function postToMural(list) {
+  // Publica no mural (uma vez por pessoa/ano): id fixo evita duplicar mesmo se mais de um diretor
+  // logar no mesmo dia, antes de sincronizar. Grava em nome de quem logou (a diretoria), porque o
+  // banco exige um autor válido; a tela sempre mostra "Consultec" como quem reconheceu (ver views2.js).
+  function postToMural(list, u) {
     const recs = db().recognitions = db().recognitions || [];
     let added = false;
     list.forEach(r => {
       const id = 'tempoempresa-' + r.x.id + '-' + r.years;
       if (recs.some(x => x.id === id)) return;
       recs.push({
-        id, userId: r.x.id, deptId: r.x.deptId, by: null, at: D.stamp(), date: D.iso(P.today()),
+        id, userId: r.x.id, deptId: r.x.deptId, by: u.id, at: D.stamp(), date: D.iso(P.today()),
         category: 'tempoempresa', text: msgFor(r),
         visible: true, shared: true, wall: 'all', source: 'tempoempresa'
       });
@@ -77,11 +78,10 @@
   P.fx.onLogin = (user, boot) => {
     origOnLogin(user, boot);
     const u = P.user(user.id);
-    if (!u) return;
+    if (!u || u.role !== 'admin') return;
     const list = todayAnniversaries();
     if (!list.length) return;
-    postToMural(list);
-    if (u.role !== 'admin') return;
+    postToMural(list, u);
     const iso = D.iso(P.today()), key = 'prumo.tempoempresa.' + u.id + '.' + iso;
     if (P.ui.ls.get(key) === '1') return;
     P.ui.ls.set(key, '1');
