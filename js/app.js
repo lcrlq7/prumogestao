@@ -88,7 +88,7 @@
   const PAGE_LABEL = {
     dashboard: 'Dashboard', melhorias: 'Sugestões de melhoria', certificados: 'Certificados digitais', carteira: 'Carteira de empresas', lixeira: 'Lixeira', equipe: 'Minha Equipe', funcionario: 'Colaborador', atividades: 'Atividades', lancamentos: 'Lançamentos', metas: 'Metas',
     insights: 'Insights', ranking: 'Ranking', calendario: 'Calendário', relatorios: 'Relatórios', historico: 'Histórico', alertas: 'Alertas',
-    configuracoes: 'Configurações', departamentos: 'Departamentos', funcionarios: 'Funcionários', gestores: 'Gestores e diretoria', pesos: 'Pesos das Atividades', gerais: 'Configurações Gerais', ferias: 'Férias', mural: 'Mural de reconhecimentos', comunicacao: 'Comunicação', empresas: 'Empresas', financeiro: 'Financeiro', solicitacoes: 'Solicitações de compra', os: 'Ordens de serviço', inadimplencia: 'Inadimplência', plr: 'PLR', datasdp: 'Datas do DP', sala: 'Sala de reuniões', eventos: 'Eventos do setor'
+    configuracoes: 'Configurações', departamentos: 'Departamentos', funcionarios: 'Funcionários', gestores: 'Gestores e diretoria', pesos: 'Pesos das Atividades', gerais: 'Configurações Gerais', ferias: 'Férias', mural: 'Mural de reconhecimentos', comunicacao: 'Comunicação', empresas: 'Empresas', financeiro: 'Financeiro', solicitacoes: 'Solicitações de compra', os: 'Ordens de serviço', inadimplencia: 'Inadimplência', plr: 'PLR', datasdp: 'Datas do DP', sala: 'Sala de reuniões', eventos: 'Eventos do setor', pendencias: 'Central de pendências'
   };
   function parse(path) {
     path = String(path || '').replace(/^#?\/?/, '');
@@ -143,6 +143,7 @@
       ['mural', 'Mural', 'medal'],
       ['melhorias', 'Sugestões de melhoria', 'bulb', P.sugBadge ? P.sugBadge(u) : 0],
       ['empresas', 'Empresas', 'briefcase'],
+      ['pendencias', 'Central de pendências', 'alert', P.pend ? P.pend.badge(u) : 0],
       ['certificados', 'Certificados digitais', 'shield'],
       ['carteira', u.role === 'employee' ? 'Minhas empresas' : 'Carteira de empresas', 'users'],
       ['inadimplencia', 'Inadimplência', 'alert'],
@@ -156,7 +157,8 @@
       // departamento de apoio: sem as páginas de produção (pontos, metas, ranking…)
       .filter(([k]) => !P.isSupport(u) || !['equipe', 'atividades', 'lancamentos', 'metas', 'insights', 'ranking', 'relatorios', 'historico', 'empresas', 'os'].includes(k))
       .filter(([k]) => k !== 'solicitacoes' || (P.purchases && P.purchases.canSee(u)))
-      .filter(([k]) => k !== 'datasdp' || (P.dpCal && P.dpCal.canSee(u)));
+      .filter(([k]) => k !== 'datasdp' || (P.dpCal && P.dpCal.canSee(u)))
+      .filter(([k]) => k !== 'pendencias' || (P.pend && P.pend.canSee(u)));
     // conta marcada como 'hidden' (uso técnico): sem os números pendentes no menu — ela continua com acesso total, só não fica com avisos acumulando
     // 'eventos' decide por conta própria (P.evSug.badge já some por padrão e respeita o botão "Mostrar aviso no menu de novo")
     if (u.hidden) main.forEach(item => { if (item.length > 3 && item[0] !== 'eventos') item[3] = 0; });
@@ -176,7 +178,7 @@
   const NAV_GROUPS = [
     ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp']],
     ['pessoas', 'Pessoas', ['comunicacao', 'equipe', 'mural', 'ranking', 'metas', 'ferias', 'melhorias']],
-    ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia']],
+    ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia', 'pendencias']],
     ['gestao', 'Gestão', ['insights', 'relatorios', 'historico']],
     ['adm', 'Financeiro e compras', ['plr', 'solicitacoes', 'financeiro']]
   ];
