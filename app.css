@@ -1839,3 +1839,13 @@ h4.tk-read,h4.tk-dlv,h4.tk-sent{margin:12px 0 0;font-size:12px;text-transform:up
   .nav-a{padding:4px 9px}
 }
 .msg-ed{font-size:.72em;opacity:.65;font-style:italic;white-space:nowrap}
+/* ---------- Aviso de aniversário de empresa ---------- */
+.tempoempresa-ov{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:16px;background:rgba(8,16,24,.6)}
+.tempoempresa-card{position:relative;width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:tempoIn .35s cubic-bezier(.2,.9,.25,1.05)}
+.tempoempresa-emoji{font-size:40px;line-height:1}
+.tempoempresa-card h2{font-size:21px;margin:10px 0 14px}
+.tempoempresa-list{list-style:none;margin:0 0 12px;padding:0;text-align:left;display:flex;flex-direction:column;gap:6px}
+.tempoempresa-list li{padding:8px 12px;background:var(--accent-soft);border-radius:10px;font-size:14px}
+.tempoempresa-hint{color:var(--ink-2);font-size:13px;margin:0 0 18px}
+.tempoempresa-card .btn{width:100%}
+@keyframes tempoIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
