@@ -305,7 +305,7 @@ window.P = window.P || {};
   P.emptyDb = () => ({
     version: 3, live: true,
     settings: { companyName: P.CONFIG.companyName || 'Prumo', lowThreshold: 70, highThreshold: 100, defaultCapacity: 32, countPending: true, recurringWeeks: 2, inactivityDays: 3 },
-    departments: [], users: [], activities: [], weightHistory: [], entries: [], tasks: [], clientAssignments: [], goals: [], events: [], notes: [], audit: [], pendencias: [],
+    departments: [], users: [], activities: [], weightHistory: [], entries: [], tasks: [], clientAssignments: [], goals: [], events: [], notes: [], audit: [], pendencias: [], movAlerts: [],
     alertsRead: {}, deptHistory: [], companies: [], vacations: [], recognitions: [], notifications: [], messages: [], chatReads: {}, reportSchedules: [], importLogs: [],
     hierarchyV2: true, demoVacationsCleared: true, directorManagers: true, chatSeeded: true
   });
@@ -328,6 +328,7 @@ window.P = window.P || {};
       let migrated = false;
       if (!Array.isArray(db.clientAssignments)) { db.clientAssignments = []; migrated = true; }
       if (!Array.isArray(db.pendencias)) { db.pendencias = []; migrated = true; }
+      if (!Array.isArray(db.movAlerts)) { db.movAlerts = []; migrated = true; }
       // Bases salvas antes do cadastro de empresas e do fluxo de férias
       if (!Array.isArray(db.companies)) { db.companies = P.companiesFromClients(P.clients || []); migrated = true; }
       if (!Array.isArray(db.vacations)) { db.vacations = []; migrated = true; }
