@@ -181,9 +181,9 @@
   }
   /* Menu agrupado em blocos que abrem e fecham (o bloco da página atual fica sempre aberto) */
   const NAV_GROUPS = [
-    ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp']],
+    ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp', 'pendencias']],
     ['pessoas', 'Pessoas', ['comunicacao', 'equipe', 'mural', 'ranking', 'metas', 'ferias', 'melhorias']],
-    ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia', 'pendencias']],
+    ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia']],
     ['gestao', 'Gestão', ['insights', 'relatorios', 'historico']],
     ['adm', 'Financeiro e compras', ['plr', 'solicitacoes', 'financeiro']]
   ];
