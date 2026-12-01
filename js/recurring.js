@@ -442,8 +442,9 @@
     if (u.role === 'employee' || !P.PAGES.tarefas.includes(u.role)) return origAtv(u);
     const S = P.state, tab = S.atvTab || 'tarefas';
     const dept = V.scopeDept(u) || (u.role === 'manager' ? u.deptId : '');
-    const tabs = `<div class="toolbar atv-tabs">${V.tabs([['tarefas', 'Tarefas da equipe'], ['cadastro', 'Cadastro de tarefas', recs().filter(r => canManage(u, r.deptId) && isOn(r)).length], ['pesos', 'Atividades e pesos']], tab, 'atvTab')}</div>`;
+    const tabs = `<div class="toolbar atv-tabs">${V.tabs([['tarefas', 'Tarefas da equipe'], ['cadastro', 'Cadastro de tarefas', recs().filter(r => canManage(u, r.deptId) && isOn(r)).length], ['pesos', 'Atividades e pesos'], ['cobertura', 'Cobertura das empresas']], tab, 'atvTab')}</div>`;
     if (tab === 'tarefas') { const html = origAtv(u), i = html.indexOf('<div class="strip">'); return i > 0 ? html.slice(0, i) + tabs + html.slice(i) : tabs + html; }
+    if (tab === 'cobertura') return V.pageHead('Cobertura das empresas', 'Quantas tarefas cadastradas cada empresa ativa tem em cada departamento. As que estão com zero aparecem com o motivo provável.', V.deptPicker(u) + V.btn('Exportar Excel', { act: 'covExport', icon: 'download', cls: 'ghost' })) + tabs + coverage(u);
     const head = tab === 'cadastro'
       ? V.pageHead('Cadastro de tarefas', 'Atividade, peso, empresa e recorrência num só cadastro. Todo mês a tarefa aparece para quem cuida da empresa no departamento.', V.deptPicker(u) + V.btn('Editar em lote', { act: 'batchEditTasks', icon: 'edit', cls: 'ghost' }) + V.btn('Tarefa avulsa', { act: 'newTask', icon: 'plus', cls: 'ghost' }) + V.btn('Nova tarefa recorrente', { act: 'newActRec', icon: 'refresh', cls: 'primary' }))
       : V.pageHead('Atividades e pesos', 'Cadastre os tipos de tarefa e o peso de cada um. 1 ponto ≈ 1 hora média de trabalho.', V.deptPicker(u) + (dept ? V.btn('Nova atividade', { act: 'atvNewActivity', icon: 'plus', cls: 'primary' }) : ''));
@@ -451,6 +452,60 @@
       : dept ? V.card('Atividades e pesos · ' + esc((P.dept(dept) || {}).name || ''), V.weightTable(u, dept, true), { cls: 'flush', sub: 'O novo peso vale para os lançamentos futuros; os já feitos mantêm o peso da época. Somente diretoria, gerência e o gestor do departamento alteram.' })
       : V.empty('Escolha um departamento no seletor acima para ver e cadastrar as atividades e os pesos.', 'scale');
     return head + tabs + body;
+  };
+
+  /* ---------- Cobertura: empresas sem tarefa cadastrada ---------- */
+  const covState = () => (P.state.cov = P.state.cov || { q: '', regime: '', show: 'zero' });
+  const covData = u => {
+    const one = V.scopeDept(u) || (u.role === 'manager' ? u.deptId : '');
+    const depts = (one ? [P.dept(one)] : P.api.departments(u).filter(d => canManage(u, d.id)))
+      .filter(d => d && d.active !== false && (db().activities || []).some(a => a.deptId === d.id));
+    const cart = new Set((db().clientAssignments || []).map(a => a.deptId + '|' + a.client));
+    const on = recs().filter(r => isOn(r) && depts.some(d => d.id === r.deptId)).map(r => ({ r, set: new Set(clientsOf(r)) }));
+    const comps = (db().companies || []).filter(c => c.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true }));
+    const rows = comps.map(c => {
+      const per = depts.map(d => {
+        const n = on.filter(x => x.r.deptId === d.id && x.set.has(c.name)).length;
+        if (n) return { d, n, why: '' };
+        const reg = on.filter(x => x.r.deptId === d.id && x.r.regime && x.r.regime === c.regime);
+        const why = !c.regime || !P.REGIMES[c.regime] ? 'Sem regime no cadastro'
+          : !reg.length ? 'Regime sem tarefa cadastrada'
+          : reg.every(x => (x.r.exclude || []).includes(c.name)) ? 'Desmarcada como exceção'
+          : reg.every(x => x.r.onlyCarteira) && !cart.has(d.id + '|' + c.name) ? 'Fora da carteira do departamento'
+          : 'Sem tarefa';
+        return { d, n: 0, why };
+      });
+      return { c, per, zero: per.some(x => !x.n) };
+    });
+    return { depts, rows };
+  };
+  const coverage = u => {
+    const st = covState(), { depts, rows } = covData(u), q = P.norm ? P.norm(st.q || '') : (st.q || '').toLowerCase();
+    if (!depts.length) return V.empty('Nenhum departamento com atividades cadastradas para conferir.', 'check');
+    const list = rows.filter(x => (st.show !== 'zero' || x.zero) && (!st.regime || (st.regime === 'nao' ? !P.REGIMES[x.c.regime] : x.c.regime === st.regime))
+      && (!q || (P.norm ? P.norm(x.c.name + ' ' + (x.c.code || '')) : (x.c.name + ' ' + (x.c.code || '')).toLowerCase()).includes(q)));
+    const pg = V.pageSlice(list, 'cov');
+    const cell = x => x.n ? `<td class="num">${x.n}</td>` : `<td><span class="badge st-sobrecarga">0</span> <small class="muted">${esc(x.why)}</small></td>`;
+    const table = list.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Regime</th>${depts.map(d => `<th>${esc(d.name)}</th>`).join('')}</tr></thead><tbody>${pg.items.map(x => `<tr><td><b>${esc(x.c.name)}</b>${x.c.code ? `<small class="obs">${esc(x.c.code)}</small>` : ''}</td><td>${esc((P.REGIMES[x.c.regime] || {}).label || '—')}</td>${x.per.map(cell).join('')}</tr>`).join('')}</tbody></table></div>${pg.bar}`
+      : V.empty(st.show === 'zero' ? 'Todas as empresas filtradas têm tarefa cadastrada em todos os departamentos.' : 'Nenhuma empresa encontrada.', 'check');
+    const regOpts = [['', 'Todos os regimes']].concat(Object.entries(P.REGIMES).map(([k, r]) => [k, r.label])).concat([['nao', 'Sem regime']]);
+    return `<div class="strip">
+        <div><span>Empresas ativas</span><b>${rows.length}</b></div>
+        <div class="${rows.filter(x => x.zero).length ? 't-warn' : ''}"><span>Com departamento sem tarefa</span><b>${rows.filter(x => x.zero).length}</b></div>
+        <div><span>Cobertas em tudo</span><b>${rows.filter(x => !x.zero).length}</b></div>
+        <div class="${rows.filter(x => !P.REGIMES[x.c.regime]).length ? 't-crit' : ''}"><span>Sem regime</span><b>${rows.filter(x => !P.REGIMES[x.c.regime]).length}</b></div>
+      </div>
+      <div class="toolbar tfilter"><label class="picker grow">${V.icon('search')}<input type="search" data-set="cov.q" data-live value="${esc(st.q || '')}" placeholder="Buscar empresa por nome ou código" aria-label="Buscar empresa" autocomplete="off"></label>
+        <label class="picker"><select data-set="cov.regime" aria-label="Regime">${regOpts.map(([k, l]) => `<option value="${k}" ${st.regime === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="picker"><select data-set="cov.show" aria-label="Mostrar"><option value="zero" ${st.show === 'zero' ? 'selected' : ''}>Só as que têm departamento sem tarefa</option><option value="all" ${st.show !== 'zero' ? 'selected' : ''}>Todas as empresas</option></select></label></div>
+      ${V.card('', table, { cls: 'flush' })}
+      <p class="fine">${V.icon('info')} Conta as tarefas recorrentes ativas (por regime, por lista de empresas ou de uma empresa só). Tarefa avulsa não entra. Para corrigir: informe o regime no cadastro da empresa, crie a tarefa do regime em "Cadastro de tarefas" ou coloque a empresa na carteira do departamento.</p>`;
+  };
+  A.covExport = () => {
+    const u = U(), { depts, rows } = covData(u);
+    const data = rows.map(x => Object.assign({ Empresa: x.c.name, 'Código': x.c.code || '', Regime: (P.REGIMES[x.c.regime] || {}).label || 'Sem regime' },
+      ...x.per.map(p => ({ [p.d.name]: p.n || ('0 · ' + p.why) }))));
+    P.ui.xlsx([['Cobertura', data]], 'cobertura-empresas-' + D.iso(P.today()));
   };
   A.atvNewActivity = () => { const u = U(); P.state.pesoDept = V.scopeDept(u) || u.deptId; A.editActivity({ dataset: {} }); };
   /* ---------- Cadastro único: atividade + peso + empresa + recorrência ---------- */
