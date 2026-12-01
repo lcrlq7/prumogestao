@@ -1810,7 +1810,7 @@ window.P = window.P || {};
     return depts.map(d => ({ dept: d, rows: P.highlights(u, d.id, key) })).filter(b => b.rows.length || b.rows.excluded.length);
   };
   /* Reconhecimento por categoria: mais de um caminho para ser reconhecido */
-  P.REC_CATEGORIES = { constancia: 'Constância', qualidade: 'Qualidade', prazos: 'Prazos', evolucao: 'Evolução', colaboracao: 'Colaboração', iniciativa: 'Iniciativa', cliente: 'Atendimento ao cliente', outro: 'Outro' };
+  P.REC_CATEGORIES = { constancia: 'Constância', qualidade: 'Qualidade', prazos: 'Prazos', evolucao: 'Evolução', colaboracao: 'Colaboração', iniciativa: 'Iniciativa', cliente: 'Atendimento ao cliente', tempoempresa: 'Tempo de empresa', outro: 'Outro' };
   P.categoryLeaders = function (rows, deptId, period) {
     const best = (list, val) => { const v = list.map(val).filter(x => x != null); if (!v.length) return []; const m = Math.max(...v); return list.filter(r => val(r) === m).slice(0, 3).map(r => ({ user: r.user, value: m })); };
     const out = [];
@@ -1880,7 +1880,7 @@ window.P = window.P || {};
       let list = (db().recognitions || []).filter(r => r.shared && P.user(r.userId) && P.user(r.userId).active !== false);
       // o mural é da empresa toda: todo mundo vê o que foi compartilhado, de qualquer departamento (deptId é só um filtro opcional)
       if (deptId) list = list.filter(r => r.deptId === deptId);
-      return list.sort((a, b) => a.at < b.at ? 1 : -1).map(r => ({ id: r.id, userId: r.userId, deptId: r.deptId, by: r.by, date: r.date, category: r.category, text: r.text, wall: r.wall || 'dept' }));
+      return list.sort((a, b) => a.at < b.at ? 1 : -1).map(r => ({ id: r.id, userId: r.userId, deptId: r.deptId, by: r.by, date: r.date, category: r.category, text: r.text, wall: r.wall || 'dept', source: r.source }));
     },
     removeRecognition(u, id) {
       const r = (db().recognitions || []).find(x => x.id === id);

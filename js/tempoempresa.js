@@ -1,14 +1,18 @@
 /*
- * Prumo — Aviso de aniversário de empresa (tempo de casa), só para a diretoria.
+ * Prumo — Aniversário de empresa (tempo de casa).
  *
  * Ao entrar (ou reabrir o site com a sessão já logada), se algum colaborador ativo completa hoje
- * um número redondo de anos de empresa (1, 2, 3... todo ano, com base em "Data de contratação"),
- * mostra um aviso cheio de confete que não dá pra fechar nos primeiros 15 segundos — pra garantir
- * que a diretoria não deixe passar em branco. Aparece uma vez por dia (por diretor, neste navegador).
+ * um ano de empresa (1, 2, 3... todo ano, com base em "Data de contratação"):
+ *   1. publica automaticamente no Mural de reconhecimentos, pra todo mundo ver, curtir e comentar
+ *      (uma vez só por pessoa/ano, não importa quem logou primeiro: o id do post é sempre o mesmo);
+ *   2. além disso, pra diretoria especificamente, mostra um aviso cheio de confete que não dá pra
+ *      fechar nos primeiros 15 segundos — pra garantir que não passe em branco. Esse aviso aparece
+ *      uma vez por dia por diretor, neste navegador.
  */
 'use strict';
 (function (P) {
   const D = P.date, esc = P.esc;
+  const db = () => P.store.db;
 
   const todayAnniversaries = () => {
     const t = P.today();
@@ -44,15 +48,42 @@
     if (P.fx) { P.fx.confetti(); setTimeout(() => P.fx.confetti(), 5000); setTimeout(() => P.fx.confetti(), 10000); }
   }
 
+  // Mensagem especial: marco redondo (5, 10, 15, 20...) ganha um texto mais festivo que o ano comum.
+  const msgFor = r => {
+    const nome = P.firstName(r.x.name), anos = r.years;
+    if (anos % 5 === 0) return `🏆✨ ${anos} ANOS DE CONSULTEC! ✨🏆 Hoje é um daqueles dias que merecem ser celebrados de verdade: ${nome} completa ${anos} anos de empresa! Foram anos de dedicação, confiança e muita história construída juntos. Parabéns, ${nome}, e muito obrigado por tanto tempo de parceria! 🎉🥳`;
+    return `🎉 Hoje é um dia especial no Prumo! ${nome} completa ${anos} ano${anos > 1 ? 's' : ''} de empresa. Ao longo desse tempo, foram muitas entregas, aprendizados e parcerias construídas dia após dia. Obrigado por fazer parte dessa caminhada — que venham muitos anos mais! 👏`;
+  };
+
+  // Publica no mural (uma vez por pessoa/ano): id fixo evita duplicar mesmo se mais de uma pessoa
+  // logar no mesmo dia, antes de sincronizar. Quem "reconhece" fica em branco (mostra "Gestão").
+  function postToMural(list) {
+    const recs = db().recognitions = db().recognitions || [];
+    let added = false;
+    list.forEach(r => {
+      const id = 'tempoempresa-' + r.x.id + '-' + r.years;
+      if (recs.some(x => x.id === id)) return;
+      recs.push({
+        id, userId: r.x.id, deptId: r.x.deptId, by: null, at: D.stamp(), date: D.iso(P.today()),
+        category: 'tempoempresa', text: msgFor(r),
+        visible: true, shared: true, wall: 'all', source: 'tempoempresa'
+      });
+      added = true;
+    });
+    if (added) P.store.save();
+  }
+
   const origOnLogin = P.fx.onLogin;
   P.fx.onLogin = (user, boot) => {
     origOnLogin(user, boot);
     const u = P.user(user.id);
-    if (!u || u.role !== 'admin') return;
-    const iso = D.iso(P.today()), key = 'prumo.tempoempresa.' + u.id + '.' + iso;
-    if (P.ui.ls.get(key) === '1') return;
+    if (!u) return;
     const list = todayAnniversaries();
     if (!list.length) return;
+    postToMural(list);
+    if (u.role !== 'admin') return;
+    const iso = D.iso(P.today()), key = 'prumo.tempoempresa.' + u.id + '.' + iso;
+    if (P.ui.ls.get(key) === '1') return;
     P.ui.ls.set(key, '1');
     setTimeout(() => showOverlay(list), boot ? 900 : 1200);
   };

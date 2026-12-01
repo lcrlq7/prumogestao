@@ -379,7 +379,7 @@
       <div class="wall-b">
         <div class="wall-h"><b>${esc(x.name)}</b>${o.dept && d ? `<small class="muted">${esc(d.name)}</small>` : ''}<span class="chip-s">${icon('medal')}${esc(P.REC_CATEGORIES[r.category] || r.category)}</span></div>
         <p>${esc(r.text)}</p>
-        <small class="muted">Reconhecido(a) por ${esc(by ? by.name : 'Gestão')} · ${D.fmt(r.date)}${r.wall === 'all' ? ' · para todos' : ''}</small>
+        <small class="muted">Reconhecido(a) por ${esc(by ? by.name : r.source === 'tempoempresa' ? 'Consultec' : 'Gestão')} · ${D.fmt(r.date)}${r.wall === 'all' ? ' · para todos' : ''}</small>
         ${o.react && P.mural ? P.mural.footer(r) : ''}
       </div>${(() => { const me = P.state.user; return o.manage !== false && me && (r.by === me.id || P.isGlobal(me)) ? `<div class="wall-acts">${V.ibtn('x', 'Retirar do mural (o reconhecimento continua registrado)', { act: 'unshareRecognition', attrs: `data-id="${r.id}"` })}${V.ibtn('trash', 'Excluir reconhecimento', { act: 'removeRecognition', attrs: `data-id="${r.id}"` })}</div>` : ''; })()}</li>`; }).join('')}</ul>`;
   V.wallPreview = u => {
