@@ -16,6 +16,8 @@
     return ids.length ? [...new Set(ids)] : db().users.filter(x => x.role === 'admin' && x.active !== false).map(x => x.id);
   };
   const isRecipient = (u, s) => !!u && (s ? (s.to || []).includes(u.id) : recipients().includes(u.id));
+  // quem pode conversar na sugestão: os gestores que recebem e quem enviou (as duas pontas)
+  const canReply = (u, s) => isRecipient(u, s) || s.from === u.id;
   const available = () => !(P.isLive && P.suggMissing);
 
   // imagens: reduz para no máximo 1280 px e grava como JPEG (poucas centenas de KB)
@@ -160,6 +162,39 @@
     });
   };
 
+  // conversa na sugestão: além da "Resposta" formal (que vem com a mudança de situação), as duas pontas
+  // (quem enviou e quem recebe) podem trocar mensagens livres, pra quem abriu também conseguir responder
+  const thread = (s, u) => {
+    const msgs = s.messages || [];
+    return `<div class="wr-thread">
+      ${msgs.length ? `<ul class="wr-list">${msgs.map(m => { const x = P.user(m.by) || { id: '?', name: 'Pessoa removida' };
+      return `<li>${V.avatar(x, 'sm')}<div class="wr-c"><div class="wr-ch"><b>${esc(x.name)}</b><small class="muted">${esc(m.at)}</small>${m.by === u.id || P.isGlobal(u) ? V.ibtn('trash', 'Excluir mensagem', { act: 'sugMsgDel', cls: 'wr-del', attrs: `data-id="${esc(s.id)}" data-mid="${esc(m.id)}"` }) : ''}</div><p>${esc(m.text).replace(/\n/g, '<br>')}</p></div></li>`; }).join('')}</ul>` : '<p class="fine">Nenhuma mensagem ainda.</p>'}
+      <div class="wr-form"><input type="text" id="sg-msg-${esc(s.id)}" maxlength="500" placeholder="Escreva uma mensagem…" autocomplete="off">${V.btn('Enviar', { act: 'sugMsgSend', cls: 'sm primary', icon: 'right', attrs: `data-id="${esc(s.id)}"` })}</div>
+    </div>`;
+  };
+  A.sugMsgSend = el => {
+    const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s || !canReply(u, s)) return;
+    const inp = document.getElementById('sg-msg-' + s.id);
+    const text = (inp ? inp.value : '').trim();
+    if (!text) return P.toast('Escreva a mensagem.', 'err');
+    (s.messages = s.messages || []).push({ id: P.uid('sgm'), by: u.id, at: D.stamp(), text: text.slice(0, 500) });
+    const notifyTo = s.from === u.id ? (s.to || []).filter(id => id !== u.id) : [s.from].filter(id => id !== u.id);
+    if (notifyTo.length) P.notify(notifyTo, { type: 'melhoria', icon: 'message', title: 'Nova mensagem numa sugestão', text: s.title + ' · ' + u.name + ': ' + text.slice(0, 100), link: 'melhorias' });
+    P.store.save(); P.toast('Mensagem enviada.'); P.render();
+    setTimeout(() => { const n = document.getElementById('sg-msg-' + s.id); if (n) n.focus(); }, 0);
+  };
+  A.sugMsgDel = el => {
+    const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s) return;
+    const m = (s.messages || []).find(x => x.id === el.dataset.mid);
+    if (!m || !(m.by === u.id || P.isGlobal(u))) return P.toast('Você só exclui as próprias mensagens.', 'err');
+    s.messages = s.messages.filter(x => x.id !== m.id);
+    P.store.save(); P.render();
+  };
+  document.addEventListener('keydown', ev => {
+    const t = ev.target;
+    if (ev.key === 'Enter' && !ev.shiftKey && t && t.matches && t.matches('[id^="sg-msg-"]')) { ev.preventDefault(); A.sugMsgSend({ dataset: { id: t.id.replace('sg-msg-', '') } }); }
+  });
+
   const card = (s, u) => {
     const who = P.user(s.from) || { name: '—' }, by = s.replyBy && P.user(s.replyBy), stt = STATUS[s.status] || STATUS.nova;
     return `<article class="sg-card" data-sid="${esc(s.id)}">
@@ -169,6 +204,7 @@
       ${s.text ? `<p class="sg-text">${esc(s.text)}</p>` : ''}
       ${(s.imgs || []).length ? `<div class="sg-imgs">${thumbs(s.imgs, false)}</div>` : ''}
       ${s.reply ? `<div class="sg-reply"><b>${esc(by ? by.name : 'Resposta')}:</b> ${esc(s.reply)}</div>` : ''}
+      ${canReply(u, s) || (s.messages || []).length ? thread(s, u) : ''}
     </article>`;
   };
   V.melhorias = u => {
