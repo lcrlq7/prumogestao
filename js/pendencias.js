@@ -29,8 +29,17 @@
   };
 
   const list = () => (db().pendencias = db().pendencias || []);
-  const st = () => (S().pendv = S().pendv || { tab: 'abertas', q: '' });
+  const st = () => (S().pendv = S().pendv || { tab: 'abertas', q: '', open: '' });
   const missing = () => !!P.pendMissing;
+
+  const notesThread = p => {
+    const notes = p.notes || [];
+    return `<tr class="pend-notes-row"><td colspan="5"><div class="wr-thread">
+      ${notes.length ? `<ul class="wr-list">${notes.map(n => { const x = P.user(n.by) || { id: '?', name: 'Pessoa removida' };
+      return `<li>${V.avatar(x, 'sm')}<div class="wr-c"><div class="wr-ch"><b>${esc(x.name)}</b><small class="muted">${esc(n.at)}</small>${n.by === U().id || P.isGlobal(U()) ? V.ibtn('trash', 'Excluir observação', { act: 'pendNoteDel', cls: 'wr-del', attrs: `data-id="${p.id}" data-nid="${n.id}"` }) : ''}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div></li>`; }).join('')}</ul>` : '<p class="fine">Nenhuma observação ainda.</p>'}
+      <div class="wr-form"><input type="text" id="pend-note-${esc(p.id)}" maxlength="400" placeholder="Escreva uma observação…" autocomplete="off">${V.btn('Enviar', { act: 'pendNoteSend', cls: 'sm primary', icon: 'right', attrs: `data-id="${p.id}"` })}</div>
+    </div></td></tr>`;
+  };
 
   V.pendencias = u => {
     if (!canSee(u)) deny('Esta central é específica do departamento de Legalização.');
@@ -49,9 +58,9 @@
       <div class="toolbar">${V.tabs([['abertas', 'Abertas', abertas.length], ['resolvidas', 'Resolvidas', resolvidas.length]], s.tab, 'pendv.tab')}</div>
       ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Pendência</th><th>Aberta por</th><th>Quando</th><th class="actions-col"></th></tr></thead><tbody>
         ${shown.map(p => `<tr><td><b>${esc(p.client)}</b></td><td>${esc(p.text)}</td><td>${esc(P.actorName(p.by))}</td><td class="nowrap">${esc(p.at)}</td>
-          <td class="actions-col"><div class="row-actions">${p.status !== 'resolvida'
+          <td class="actions-col"><div class="row-actions">${V.btn('Observações' + ((p.notes || []).length ? ' · ' + p.notes.length : ''), { act: 'pendNotesToggle', cls: 'sm ' + (s.open === p.id ? 'on' : 'ghost'), icon: 'message', attrs: `data-id="${p.id}"` })}${p.status !== 'resolvida'
         ? V.btn('Resolver', { act: 'pendResolve', cls: 'sm ok', icon: 'check', attrs: `data-id="${p.id}"` })
-        : V.btn('Reabrir', { act: 'pendReopen', cls: 'sm ghost', icon: 'undo', attrs: `data-id="${p.id}"` })}</div></td></tr>`).join('')}
+        : V.btn('Reabrir', { act: 'pendReopen', cls: 'sm ghost', icon: 'undo', attrs: `data-id="${p.id}"` })}</div></td></tr>${s.open === p.id ? notesThread(p) : ''}`).join('')}
       </tbody></table></div>` : V.empty(s.tab === 'resolvidas' ? 'Nenhuma pendência resolvida ainda.' : 'Nenhuma pendência aberta. Use "Nova pendência".', 'alert'), { cls: 'flush' })}`;
   };
 
@@ -89,6 +98,30 @@
     P.audit(u, 'Pendência cadastral resolvida', p.id, p.client);
     P.store.save(); P.toast('Pendência marcada como resolvida.'); P.render();
   };
+  A.pendNotesToggle = el => { const s = st(); s.open = s.open === el.dataset.id ? '' : el.dataset.id; P.render(); };
+  A.pendNoteSend = el => {
+    const u = U(), p = list().find(x => x.id === el.dataset.id);
+    if (!p || !canSee(u)) return;
+    const inp = $('#pend-note-' + p.id);
+    const text = (inp ? inp.value : '').trim();
+    if (!text) return P.toast('Escreva a observação.', 'err');
+    (p.notes = p.notes || []).push({ id: P.uid('pn'), by: u.id, at: D.stamp(), text: text.slice(0, 400) });
+    P.audit(u, 'Observação na pendência', p.id, p.client + ' · ' + text);
+    P.store.save(); P.toast('Observação registrada.'); P.render();
+    setTimeout(() => { const n = document.getElementById('pend-note-' + p.id); if (n) n.focus(); }, 0);
+  };
+  A.pendNoteDel = el => {
+    const u = U(), p = list().find(x => x.id === el.dataset.id);
+    if (!p) return;
+    const n = (p.notes || []).find(x => x.id === el.dataset.nid);
+    if (!n || !(n.by === u.id || P.isGlobal(u))) return P.toast('Você só exclui as próprias observações.', 'err');
+    p.notes = p.notes.filter(x => x.id !== n.id);
+    P.store.save(); P.render();
+  };
+  document.addEventListener('keydown', ev => {
+    const t = ev.target;
+    if (ev.key === 'Enter' && !ev.shiftKey && t && t.matches && t.matches('[id^="pend-note-"]')) { ev.preventDefault(); A.pendNoteSend({ dataset: { id: t.id.replace('pend-note-', '') } }); }
+  });
   A.pendReopen = el => {
     const u = U(), p = list().find(x => x.id === el.dataset.id);
     if (!p || !canSee(u)) return;
