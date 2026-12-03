@@ -1710,6 +1710,8 @@ window.P = window.P || {};
       Object.assign(x, { name: data.name, email, title: data.title || x.title || '', deptId: data.deptId || null });
       // data de contratação: base dos avos da PLR
       if (data.hiredAt !== undefined && data.hiredAt !== (x.hiredAt || '')) { assert(!data.hiredAt || data.hiredAt <= D.iso(P.today()), 'A data de contratação não pode estar no futuro.'); if (data.hiredAt) x.hiredAt = data.hiredAt; else delete x.hiredAt; }
+      // data de nascimento: só o dia e o mês importam, para "Aniversariantes do mês"
+      if (data.birthdate !== undefined && data.birthdate !== (x.birthdate || '')) { assert(!data.birthdate || data.birthdate <= D.iso(P.today()), 'A data de nascimento não pode estar no futuro.'); if (data.birthdate) x.birthdate = data.birthdate; else delete x.birthdate; }
       if (x.role === 'employee' || x.role === 'manager') {
         x.capacity = Number(data.capacity) || x.capacity || db().settings.defaultCapacity;
         x.weeklyGoal = Number(data.weeklyGoal) || x.weeklyGoal || Math.round(x.capacity * 0.94);

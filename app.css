@@ -1849,3 +1849,10 @@ h4.tk-read,h4.tk-dlv,h4.tk-sent{margin:12px 0 0;font-size:12px;text-transform:up
 .tempoempresa-hint{color:var(--ink-2);font-size:13px;margin:0 0 18px}
 .tempoempresa-card .btn{width:100%}
 @keyframes tempoIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* ---------- Aniversariantes do mês ---------- */
+.bday-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.bday-item{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid var(--line)}
+.bday-item:last-child{border-bottom:0}
+.bday-item b{display:block;font-weight:600;font-size:13.5px}
+.bday-item.bday-today{background:var(--accent-soft)}
+.bday-item.bday-today b{color:var(--accent)}

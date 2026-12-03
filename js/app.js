@@ -944,6 +944,7 @@
           <label class="field span2"><span>Nome completo</span><input type="text" id="us-name" value="${esc(x.name)}"></label>
           <label class="field"><span>Cargo</span><input type="text" id="us-title" value="${esc(x.title || '')}"></label>
           ${x.role !== 'admin' ? `<label class="field"><span>Data de contratação <small>(base da PLR)</small></span><input type="date" id="us-hired" max="${D.iso(P.today())}" value="${esc(x.hiredAt || '')}"></label>` : ''}
+          <label class="field"><span>Data de nascimento <small>(aniversariantes do mês)</small></span><input type="date" id="us-birth" max="${D.iso(P.today())}" value="${esc(x.birthdate || '')}"></label>
           <label class="field span2"><span>E-mail de acesso</span><input type="email" id="us-email" value="${esc(x.email)}"></label>
           ${global ? '<span></span>' : `<label class="field"><span>Departamento</span><select id="us-dept" ${deptLocked ? 'disabled' : ''}><option value="">—</option>${depts.map(d => `<option value="${d.id}" ${(x.deptId || (deptLocked ? U().deptId : '')) === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>`}
           ${isWorker ? `<label class="field"><span>Jornada semanal (h)</span><input type="number" id="us-hours" value="${x.hours || 40}" min="4" max="44"></label>
@@ -954,7 +955,7 @@
           <label class="field span3"><span>Abre OS para</span><select id="us-osscope" ${U().role === 'admin' ? '' : 'disabled title="Somente a diretoria altera"'}><option value="own" ${x.osScope !== 'all' ? 'selected' : ''}>Somente o próprio departamento</option><option value="all" ${x.osScope === 'all' ? 'selected' : ''}>Qualquer departamento</option></select><small class="muted">${U().role === 'admin' ? 'Vale quando “Pode abrir OS” está marcado.' : 'Somente a diretoria escolhe.'}</small></label>` : ''}` : ''}
         </div>${!el.dataset.id ? '<p class="fine">A senha inicial de demonstração é <code>demo123</code>. Na versão com banco de dados, o convite é enviado por e-mail.</p>' : ''}`,
         onSubmit: m => {
-          const data = { id: el.dataset.id, role: x.role, name: $('#us-name', m).value.trim(), title: $('#us-title', m).value.trim(), email: $('#us-email', m).value.trim(), deptId: global ? null : $('#us-dept', m).value, hiredAt: $('#us-hired', m) ? $('#us-hired', m).value : undefined };
+          const data = { id: el.dataset.id, role: x.role, name: $('#us-name', m).value.trim(), title: $('#us-title', m).value.trim(), email: $('#us-email', m).value.trim(), deptId: global ? null : $('#us-dept', m).value, hiredAt: $('#us-hired', m) ? $('#us-hired', m).value : undefined, birthdate: $('#us-birth', m).value };
           if (!data.name) throw new Error('Informe o nome.');
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) throw new Error('Informe um e-mail válido.');
           if (isWorker) { if (isEmp && !data.deptId) throw new Error('Selecione o departamento.'); data.hours = $('#us-hours', m).value; data.capacity = $('#us-cap', m).value; if (isEmp) { data.active = $('#us-active', m).checked; data.canOS = $('#us-os', m).checked; if (U().role === 'admin') data.osScope = $('#us-osscope', m).value; data.canCompanies = $('#us-emp', m).checked; } }
