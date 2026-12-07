@@ -305,6 +305,9 @@ a{color:var(--accent)}
 .tbl tr.clickable{cursor:pointer}
 .tbl tr.clickable:hover td{background:var(--surface-2)}
 .tbl tr.inactive td{opacity:.55}
+.tbl tr.row-attn td{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--warn-bar)}
+.row-attn-ic{color:var(--warn);margin-right:6px;vertical-align:-3px;display:inline-flex}
+.row-attn-ic .ic{width:15px;height:15px}
 .tbl.compact td,.tbl.compact th{padding:7px 12px}
 .tbl .w-check{width:36px}
 .tbl .actions-col{text-align:right;width:1%;white-space:nowrap}

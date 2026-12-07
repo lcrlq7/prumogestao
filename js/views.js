@@ -203,11 +203,12 @@
       <thead><tr>${o.select ? '<th class="w-check"><input type="checkbox" data-act="selectAll" aria-label="Selecionar todos"></th>' : ''}<th>Data</th>${o.who !== false ? '<th>Funcionário</th>' : ''}<th>Atividade</th><th>Cliente</th><th class="num">Qtd.</th><th class="num">Peso</th><th class="num">Pontos</th><th>Status</th>${o.actions ? '<th class="actions-col">Ações</th>' : ''}</tr></thead>
       <tbody>${list.map(e => {
         const a = P.act(e.activityId) || { name: '—' }, u = P.user(e.userId) || { name: '—', id: 'x' };
-        return `<tr>
+        const needsFix = e.status === 'correcao';
+        return `<tr class="${needsFix ? 'row-attn' : ''}">
           ${o.select ? `<td class="w-check"><input type="checkbox" class="sel" value="${e.id}" aria-label="Selecionar lançamento"></td>` : ''}
           <td class="nowrap">${D.fmt(e.date)}</td>
           ${o.who !== false ? `<td>${V.person(u, false)}</td>` : ''}
-          <td><span class="cell-main">${esc(a.name)}</span>${e.obs ? `<small class="obs">${icon('message')}${esc(e.obs)}</small>` : ''}</td>
+          <td>${needsFix ? `<span class="row-attn-ic" title="Precisa de correção">${icon('alert')}</span>` : ''}<span class="cell-main">${esc(a.name)}</span>${e.obs ? `<small class="obs">${icon('message')}${esc(e.obs)}</small>` : ''}</td>
           <td>${esc(e.client || '—')}</td>
           <td class="num">${F.n(e.qty, 2)}</td><td class="num">${F.n(e.weight, 2)}</td><td class="num strong">${F.n(e.points, 2)}</td>
           <td>${V.ebadge(e.status)}</td>

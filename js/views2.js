@@ -202,7 +202,8 @@
     if (u.role === 'employee') {
       const mine = api.entries(u).slice().reverse();
       const corr = mine.filter(e => e.status === 'correcao');
-      const recent = mine.slice(0, 25);
+      // correção pedida vem sempre em primeiro — prioridade, mesmo que o lançamento não esteja entre os mais recentes
+      const recent = corr.concat(mine.filter(e => e.status !== 'correcao')).slice(0, 25);
       const actions = e => (e.status === 'correcao' || e.status === 'pendente') ? `<div class="row-actions">${V.ibtn('edit', 'Corrigir', { act: 'fixEntry', attrs: `data-id="${e.id}"` })}${V.ibtn('history', 'Histórico', { act: 'entryHistory', attrs: `data-id="${e.id}"` })}</div>` : V.ibtn('history', 'Histórico', { act: 'entryHistory', attrs: `data-id="${e.id}"` });
       return `${V.pageHead('Registrar atividade', 'Informe o que foi feito. O peso é preenchido pela tabela do departamento e os pontos são calculados na hora.', V.btn('Lançamento em lote', { act: 'batchEntry', icon: 'inbox', cls: 'ghost' }))}
         ${corr.length ? `<div class="banner warn">${icon('undo')}<div><b>${corr.length} lançamento${corr.length > 1 ? 's precisam' : ' precisa'} de correção.</b> Veja a observação do gestor no histórico e reenvie.</div></div>` : ''}
