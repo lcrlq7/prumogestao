@@ -1825,6 +1825,17 @@ h4.tk-read,h4.tk-dlv,h4.tk-sent{margin:12px 0 0;font-size:12px;text-transform:up
 .mt-rank li{padding:2px 0}.mt-rank li span{display:inline-block;max-width:70%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
 .mt-rank li b{float:right}
 
+/* aviso "coloque sua foto de perfil" (js/avisofoto.js) — fica por cima de tudo, com o fechar bloqueado por alguns segundos */
+.pf-nag{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:16px;background:rgba(8,16,24,.6)}
+.pf-nag-card{width:100%;max-width:380px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.pf-nag-ic{display:inline-flex;width:46px;height:46px;border-radius:50%;background:var(--accent-soft,rgba(227,176,75,.16));color:var(--accent,#c8962f);align-items:center;justify-content:center;margin-bottom:10px}
+.pf-nag-ic .ic{width:24px;height:24px}
+.pf-nag-card h2{font-size:18px;margin:4px 0 6px}
+.pf-nag-card p{margin:0 0 16px;color:var(--ink-2);font-size:13.5px;line-height:1.5}
+.pf-nag-btns{display:flex;flex-direction:column;gap:8px}
+.pf-nag-btns .btn{width:100%;justify-content:center}
+.pf-nag-btns .btn[disabled]{opacity:.55;cursor:not-allowed}
+
 /* Telas pequenas (notebook de 12–14 pol., Windows com escala de 125–150%): menos espaços para caber mais na tela */
 @media (min-width:1021px) and (max-width:1366px), (min-width:1021px) and (max-height:760px){
   .app{grid-template-columns:216px minmax(0,1fr)}
