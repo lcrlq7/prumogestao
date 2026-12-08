@@ -1,6 +1,6 @@
 /* Prumo — Subtarefas dentro de uma tarefa (tela "Minhas tarefas"/"Atividades"): um checklist do que precisa
  * ser feito para cumprir a tarefa (ex.: Admissão → coletar documentos, eSocial, exame admissional...).
- * Processos conhecidos já vêm com um checklist pronto (TEMPLATES); dá pra adicionar mais itens a qualquer hora.
+ * Começa vazio; o gestor cadastra o modelo em "Modelos de subtarefas" ou adiciona item por item.
  * Marcar subtarefa é só acompanhamento — concluir a tarefa (e registrar os pontos) continua direto, com ou sem
  * marcar nada do checklist: "baixa direta" ou "baixa por partes" funcionam igual.
  */
@@ -13,61 +13,13 @@
   const $ = (s, r = document) => r.querySelector(s);
 
   const canManage = (u, deptId) => !!u && (P.isGlobal(u) || (u.role === 'manager' && u.deptId === deptId));
-  const canHandle = (u, t) => !!u && !!t && (t.userId === u.id || canManage(u, t.deptId));
+  const canHandle = (u, t) => !!u && !!t && canManage(u, t.deptId);
 
-  const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const TEMPLATES = [
-    { test: /admiss/, items: [
-      'Coletar documentos do colaborador (RG, CPF, PIS, CTPS, comprovante de residência, certidão de nascimento ou casamento, dados bancários, título de eleitor e certificado de reservista)',
-      'Qualificação cadastral no eSocial',
-      'Agendar exame admissional (ASO)',
-      'Lançar admissão no eSocial (S-2200)'
-    ] },
-    { test: /rescis/, items: [
-      'Solicitar documentos e motivo do desligamento',
-      'Calcular as verbas rescisórias',
-      'Agendar exame demissional (ASO)',
-      'Enviar o desligamento no eSocial (S-2299)',
-      'Homologar e conferir o pagamento das verbas no prazo'
-    ] },
-    { test: /folha de pagamento|^folha$|\bfolha\b/, items: [
-      'Conferir as variáveis do mês (faltas, horas extras, comissões)',
-      'Calcular e revisar a folha',
-      'Gerar as guias (INSS, FGTS, IRRF)',
-      'Enviar holerites e guias ao cliente'
-    ] },
-    { test: /\bdre\b|demonstra..o do resultado/, items: [
-      'Coletar dados financeiros',
-      'Elaborar a DRE preliminar',
-      'Revisar e validar a DRE',
-      'Enviar a DRE ao cliente'
-    ] },
-    { test: /defis/, items: [
-      'Conferir o movimento do ano',
-      'Preencher a declaração no sistema',
-      'Revisar os valores declarados',
-      'Transmitir e guardar o recibo'
-    ] },
-    { test: /13[ºo°.]?\s*sal|decimo terceiro/, items: [
-      'Calcular a parcela do 13º salário',
-      'Gerar as guias (INSS/FGTS)',
-      'Enviar ao cliente para pagamento',
-      'Lançar no eSocial'
-    ] },
-    { test: /ferias/, items: [
-      'Conferir período aquisitivo e aviso de férias',
-      'Calcular o valor das férias',
-      'Gerar e enviar o recibo ao cliente',
-      'Lançar no eSocial'
-    ] }
-  ];
-  const templateFor = name => { const n = norm(name), m = TEMPLATES.find(x => x.test.test(n)); return m ? m.items : null; };
   const api = P.api;
 
   // preenche o checklist uma vez, na primeira vez que a tarefa aparece na tela — se não tem nada salvo ainda.
-  // Prioridade: o modelo que o gestor cadastrou em "Modelos de subtarefas" para a atividade (outras atividades
-  // já cadastradas, marcadas como subtarefas dela); sem isso, um modelo pronto (se o nome bater com um processo
-  // conhecido). Depois disso, cada marcação salva o que já existir.
+  // Só usa o modelo que o próprio gestor cadastrou em "Modelos de subtarefas" para a atividade (outras
+  // atividades já cadastradas, marcadas como subtarefas dela); sem isso, começa vazio e o gestor preenche.
   const ensureSubtasks = t => {
     if (t.subtasks !== undefined) return;
     const act = t.activityId ? P.act(t.activityId) : null;
@@ -76,8 +28,7 @@
         .map(ref => ({ id: P.uid('sb'), text: ref.name, done: false, refActivityId: ref.id }));
       return;
     }
-    const items = act ? templateFor(act.name) : null;
-    t.subtasks = items ? items.map(text => ({ id: P.uid('sb'), text, done: false })) : [];
+    t.subtasks = [];
   };
 
   const origExtra = V.taskExtra;

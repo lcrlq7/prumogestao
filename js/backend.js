@@ -100,6 +100,8 @@
     // central de pendências cadastrais (Legalização): se a tabela ainda não existe, a página avisa (optional)
     { key: 'pendencias', table: 'pendencias', optional: true, flag: 'pendMissing' },
     { key: 'movAlerts', table: 'mov_alerts', optional: true, flag: 'movAlertsMissing' },
+    // avisos com a mascote (sacode a tela de quem recebe, ao vivo): se a tabela não existir, o botão avisa (optional)
+    { key: 'mascoteAvisos', table: 'mascote_avisos', optional: true, flag: 'mascoteMissing' },
     { key: 'companyFees', table: 'company_fees' },
     { key: 'taskRecurrences', table: 'task_recurrences' },
     { key: 'delinquency', table: 'delinquency', priv: { table: 'delinquency_private', fields: ['items', 'total', 'obs', 'history'] } },
