@@ -54,19 +54,25 @@
     return fetch(c.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: c.supabaseAnonKey, Authorization: 'Bearer ' + c.supabaseAnonKey }, body: JSON.stringify(body || {}) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json().catch(function () { return null; }); });
   }
+  var onRankTop = null; // o "Recorde" do placar acompanha o 1º lugar do ranking (compartilhado), não só o melhor local
   function loadRank() {
     var ol = document.getElementById('mt-r'); if (!ol) return;
     rpc('maint_rank_top').then(function (rows) {
       ol.innerHTML = '';
       if (!rows || !rows.length) { var e = document.createElement('li'); e.textContent = 'Ninguém pontuou ainda. Seja o primeiro!'; ol.appendChild(e); return; }
       rows.forEach(function (r) { var li = document.createElement('li'); var n = document.createElement('span'); n.textContent = r.name; var b = document.createElement('b'); b.textContent = r.score; li.appendChild(n); li.appendChild(b); ol.appendChild(li); });
+      if (onRankTop) onRankTop(rows[0].score);
     }).catch(function () { ol.innerHTML = '<li>Ranking indisponível no momento.</li>'; });
   }
   function game() {
     var cv = document.getElementById('mt-c'), x = cv.getContext('2d'), W = cv.width, H = cv.height;
     var sEl = document.getElementById('mt-s'), lEl = document.getElementById('mt-l'), bEl = document.getElementById('mt-b'), btn = document.getElementById('mt-go');
     var best = parseInt(store('prumo.manutBest') || '0', 10) || 0; bEl.textContent = best;
-    var nEl = document.getElementById('mt-n'); nEl.value = store('prumo.manutName') || '';
+    onRankTop = function (top) { if (top > best) { best = top; bEl.textContent = best; } };
+    // o nome é fixado na primeira vez (uma pessoa, um nome só): depois de salvo, o campo trava
+    var nEl = document.getElementById('mt-n'), savedName = store('prumo.manutName') || '';
+    nEl.value = savedName;
+    if (savedName) { nEl.readOnly = true; nEl.title = 'Seu nome no ranking já foi definido como "' + savedName + '".'; }
     var p, items, score, lives, t, run = false, raf = 0, last = 0, keys = { l: false, r: false };
     function reset() { p = { x: W / 2, w: 64 }; items = []; score = 0; lives = 3; t = 0; sEl.textContent = 0; lEl.textContent = '❤️❤️❤️'; }
     function spawn() {
