@@ -171,8 +171,8 @@
     // Administração conforme o nível: gerente e diretoria veem tudo; o gestor cuida dos funcionários e dos pesos do departamento
     const admin = P.isGlobal(u) ? [
       ['departamentos', 'Departamentos', 'building'], ['funcionarios', 'Funcionários', 'userplus'], ['gestores', 'Gestores e diretoria', 'shield'],
-      ['pesos', 'Pesos das Atividades', 'scale'], ['lixeira', 'Lixeira', 'trash'], ['gerais', 'Configurações Gerais', 'sliders']
-    ] : u.role === 'manager' ? [['funcionarios', 'Funcionários', 'userplus'], ['pesos', 'Pesos das Atividades', 'scale'], ['lixeira', 'Lixeira', 'trash']] : [];
+      ['pesos', 'Pesos das Atividades', 'scale'], ['submodelos', 'Modelos de subtarefas', 'clipboard'], ['lixeira', 'Lixeira', 'trash'], ['gerais', 'Configurações Gerais', 'sliders']
+    ] : u.role === 'manager' ? [['funcionarios', 'Funcionários', 'userplus'], ['pesos', 'Pesos das Atividades', 'scale'], ['submodelos', 'Modelos de subtarefas', 'clipboard'], ['lixeira', 'Lixeira', 'trash']] : [];
     return { main, admin };
   }
   function navLink([k, label, ic, count]) {
