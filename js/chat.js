@@ -8,6 +8,7 @@
  *  - "Geral": só a diretoria publica; todos leem
  * Um diretor que também é gestor de um departamento (P.ledDept) participa do canal da equipe dele.
  * Mensagens podem ter emojis; figurinhas são enviadas como "::fig:<id>::".
+ * Figurinhas animadas (GIF do mascote, em img/figurinhas) têm o caminho da imagem como 5º item da lista.
  * Carregado antes do app.js: a página é V.comunicacao e as ações entram por P.ext.actions.
  */
 'use strict';
@@ -208,6 +209,9 @@
   ];
   P.chat.EMOJI = EMOJI; // o mural usa a mesma lista no seletor de emojis
   const STICKERS = [
+    // animadas: o mascote (GIF em img/figurinhas); o emoji serve de prévia na lista de conversas
+    ['mascote-oi', '👋', 'Oi!', '#1f6f9c', 'img/figurinhas/mascote-oi.gif'], ['mascote-joinha', '👍', 'Joinha!', '#2f8f5b', 'img/figurinhas/mascote-joinha.gif'],
+    ['mascote-cafe', '☕', 'Café?', '#7c4a2d', 'img/figurinhas/mascote-cafe.gif'],
     ['sim', '✅', 'Sim!', '#2f8f5b'], ['nao', '❌', 'Não', '#dc2626'], ['talvez', '🤔', 'Talvez', '#d97706'], ['claro', '👍', 'Com certeza!', '#2f8f5b'],
     ['ok', '🆗', 'Ok!', '#1f6f9c'], ['nao-sei', '🤷', 'Não sei', '#64748b'], ['pode-ser', '🙂', 'Pode ser', '#0f766e'], ['depois', '🕒', 'Depois eu vejo', '#64748b'],
     ['agora', '⚡', 'Agora mesmo', '#ca8a04'], ['concordo', '🤝', 'Concordo', '#2f8f5b'], ['discordo', '🙅', 'Discordo', '#dc2626'], ['sem-problema', '😎', 'Sem problema', '#1f6f9c'],
@@ -245,7 +249,9 @@
   const stickerAllowed = (id, u, conv) => !RESTRICTED[id] || (!isBoss(u) && !conv.members().some(isBoss));
   const STK = Object.fromEntries(STICKERS.map(s => [s[0], s]));
   const stickerOf = t => { const m = /^::fig:([a-z0-9-]+)::$/.exec(String(t || '')); return m && STK[m[1]] ? STK[m[1]] : null; };
-  const stickerHtml = s => `<div class="stk" data-st="--stk:${s[3]}" role="img" aria-label="Figurinha: ${esc(s[2])}"><span class="stk-e">${s[1]}</span><span class="stk-t">${esc(s[2])}</span></div>`;
+  const stickerHtml = s => s[4]
+    ? `<div class="stk stk-img" role="img" aria-label="Figurinha animada: ${esc(s[2])}" title="${esc(s[2])}"><img src="${s[4]}" alt="" loading="lazy" decoding="async" width="150" height="150"></div>`
+    : `<div class="stk" data-st="--stk:${s[3]}" role="img" aria-label="Figurinha: ${esc(s[2])}"><span class="stk-e">${s[1]}</span><span class="stk-t">${esc(s[2])}</span></div>`;
   const previewText = t => stickerOf(t) ? 'Figurinha ' + stickerOf(t)[1] : t;
   const recent = {
     get: () => { try { return JSON.parse(localStorage.getItem('prumo.emojiRecent') || '[]'); } catch (e) { return []; } },
@@ -262,7 +268,10 @@
       <div class="cp-stk">${(() => {
         const okS = id => !cur || !u || stickerAllowed(id, u, cur), fav = favs.get().filter(okS), one = s => `<div class="cp-w"><button type="button" class="cp-s" data-act="chatSticker" data-id="${s[0]}" title="${esc(s[2])}">${stickerHtml(s)}</button><button type="button" class="cp-fav${fav.includes(s[0]) ? ' on' : ''}" data-act="chatStickerFav" data-id="${s[0]}" title="${fav.includes(s[0]) ? 'Tirar das favoritas' : 'Favoritar'}" aria-label="${fav.includes(s[0]) ? 'Tirar das favoritas' : 'Favoritar'}" aria-pressed="${fav.includes(s[0])}">${fav.includes(s[0]) ? '★' : '☆'}</button></div>`;
         const fl = fav.map(id => STK[id]).filter(Boolean);
-        return (fl.length ? `<small class="cp-sec">★ Favoritas</small>${fl.map(one).join('')}<small class="cp-sec">Todas</small>` : '') + STICKERS.filter(s => okS(s[0])).map(one).join('');
+        const anim = STICKERS.filter(s => s[4] && okS(s[0])), rest = STICKERS.filter(s => !s[4] && okS(s[0]));
+        return (fl.length ? `<small class="cp-sec">★ Favoritas</small>${fl.map(one).join('')}` : '')
+          + (anim.length ? `<small class="cp-sec">Animadas</small>${anim.map(one).join('')}` : '')
+          + `<small class="cp-sec">${fl.length || anim.length ? 'Todas' : ''}</small>${rest.map(one).join('')}`;
       })()}</div></div>`;
     const rec = recent.get();
     const cats = (rec.length ? [['Recentes', 'clock', rec.join(' ')]] : []).concat(EMOJI);

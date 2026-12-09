@@ -1464,6 +1464,11 @@ h4.tk-read,h4.tk-dlv,h4.tk-sent{margin:12px 0 0;font-size:12px;text-transform:up
 .stk-t{font:800 12.5px/1.15 var(--f-display);color:var(--stk);text-align:center;text-transform:uppercase;letter-spacing:.02em}
 .cp-s .stk-t{font-size:10.5px}
 .msg-stk{padding:2px 0}
+/* Figurinha animada (GIF do mascote): sem moldura, só a imagem */
+.stk.stk-img{background:none;border:0;box-shadow:none;padding:0;width:150px;min-height:0}
+.stk.stk-img img{display:block;width:100%;height:auto}
+.cp-s .stk.stk-img{width:100%;min-height:0}
+.cp-s .stk.stk-img img{width:100%;max-width:96px;margin:0 auto}
 .msg.me .msg-stk{display:flex;justify-content:flex-end}
 .msg-stk .stk{animation:stkIn .4s cubic-bezier(.3,1.5,.5,1)}
 @keyframes stkIn{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
