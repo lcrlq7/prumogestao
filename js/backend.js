@@ -99,6 +99,8 @@
     { key: 'serviceOrders', table: 'service_orders' },
     // central de pendências cadastrais (Legalização): se a tabela ainda não existe, a página avisa (optional)
     { key: 'pendencias', table: 'pendencias', optional: true, flag: 'pendMissing' },
+    // relacionamento com o cliente (onboarding das empresas da Legalização): se a tabela não existir, a página avisa (optional)
+    { key: 'clientOnboarding', table: 'client_onboarding', optional: true, flag: 'relacMissing' },
     { key: 'movAlerts', table: 'mov_alerts', optional: true, flag: 'movAlertsMissing' },
     // avisos com a mascote (sacode a tela de quem recebe, ao vivo): se a tabela não existir, o botão avisa (optional)
     { key: 'mascoteAvisos', table: 'mascote_avisos', optional: true, flag: 'mascoteMissing' },

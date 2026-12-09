@@ -1893,3 +1893,14 @@ body.masc-shake #app{animation:mascShake 2.6s cubic-bezier(.36,.07,.19,.97) both
 .masc-balloon .fine{display:block;font-weight:500;font-size:12.5px;color:var(--ink-2);margin-top:4px}
 .masc-balloon small.fine{font-size:11px;color:var(--muted)}
 @media (max-width:640px){.masc-img{width:140px;right:-180px;bottom:-10px}.masc-ov.play .masc-img{animation-name:mascNudgeSm,mascWave}@keyframes mascNudgeSm{0%{right:-180px;bottom:-10px;transform:rotate(0) scale(1)}55%{right:8px;bottom:8px;transform:rotate(-6deg) scale(1.05)}65%{transform:rotate(4deg) scale(.98)}75%{transform:rotate(-3deg) scale(1.03)}85%{transform:rotate(2deg) scale(1)}100%{right:8px;bottom:8px;transform:rotate(0) scale(1)}}.masc-balloon{right:118px;bottom:130px;max-width:170px}}
+
+/* Relacionamento com o cliente */
+.relac-checklist li.st-concluido small,.relac-checklist li.st-concluido b{color:var(--ink-2)}
+.relac-checklist li.st-concluido .ibtn{color:var(--good)}
+.relac-checklist li.st-andamento .ibtn{color:var(--warn)}
+.relac-checklist li.st-na .ibtn,.relac-checklist li.st-na b{color:var(--muted)}
+.relac-detail-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.relac-history{margin-top:10px}
+.relac-history summary{cursor:pointer;color:var(--ink-2);font-size:13px}
+.relac-history ul{margin:6px 0 0;padding-left:18px}

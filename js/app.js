@@ -149,6 +149,7 @@
       ['melhorias', 'Sugestões de melhoria', 'bulb', P.sugBadge ? P.sugBadge(u) : 0],
       ['empresas', 'Empresas', 'briefcase'],
       ['pendencias', 'Central de pendências', 'alert', P.pend ? P.pend.badge(u) : 0],
+      ['relacionamento', 'Relacionamento com o Cliente', 'hand', P.relac ? P.relac.badge(u) : 0],
       ['movalerts', 'Avisos de movimento', 'alert', P.movAlert ? P.movAlert.badge() : 0],
       ['certificados', 'Certificados digitais', 'shield'],
       ['carteira', u.role === 'employee' ? 'Minhas empresas' : 'Carteira de empresas', 'users'],
@@ -164,7 +165,8 @@
       .filter(([k]) => !P.isSupport(u) || !['equipe', 'atividades', 'lancamentos', 'metas', 'insights', 'ranking', 'relatorios', 'historico', 'empresas', 'os'].includes(k))
       .filter(([k]) => k !== 'solicitacoes' || (P.purchases && P.purchases.canSee(u)))
       .filter(([k]) => k !== 'datasdp' || (P.dpCal && P.dpCal.canSee(u)))
-      .filter(([k]) => k !== 'pendencias' || (P.pend && P.pend.canSee(u)));
+      .filter(([k]) => k !== 'pendencias' || (P.pend && P.pend.canSee(u)))
+      .filter(([k]) => k !== 'relacionamento' || (P.relac && P.relac.canSee(u)));
     // conta marcada como 'hidden' (uso técnico): sem os números pendentes no menu — ela continua com acesso total, só não fica com avisos acumulando
     // 'eventos' decide por conta própria (P.evSug.badge já some por padrão e respeita o botão "Mostrar aviso no menu de novo")
     if (u.hidden) main.forEach(item => { if (item.length > 3 && item[0] !== 'eventos') item[3] = 0; });
@@ -182,7 +184,7 @@
   }
   /* Menu agrupado em blocos que abrem e fecham (o bloco da página atual fica sempre aberto) */
   const NAV_GROUPS = [
-    ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp', 'pendencias']],
+    ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp', 'pendencias', 'relacionamento']],
     ['pessoas', 'Pessoas', ['comunicacao', 'equipe', 'mural', 'ranking', 'metas', 'ferias', 'melhorias']],
     ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia', 'movalerts']],
     ['gestao', 'Gestão', ['insights', 'relatorios', 'historico']],
