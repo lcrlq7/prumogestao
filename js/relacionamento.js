@@ -386,42 +386,58 @@
     if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
     return null;
   };
+  /* colunas da planilha de controle que a Legalização já usa: Empresa, Código PHD, Data de entrada,
+     Regime, Última atualização, Próxima ação, Prazo, Status (só informativo) e Observações novas */
   const mapRelacImportRows = table => {
     let h = table.findIndex(r => r.some(c => normc(c).includes('empresa')));
-    let idx = { empresa: 0, entrada: 1, responsavel: 2, origem: 3 };
+    let idx = { empresa: 0, codigo: -1, entrada: -1, regime: -1, atualizacao: -1, proxima: -1, prazo: -1, obsNovas: -1 };
     if (h >= 0) {
       const hdr = table[h].map(normc);
-      const find = (test, def) => { const i = hdr.findIndex(test); return i >= 0 ? i : def; };
-      idx = { empresa: find(c => c.includes('empresa') || c.includes('codigo'), 0), entrada: find(c => c.includes('entrada'), 1), responsavel: find(c => c.includes('responsavel'), 2), origem: find(c => c.includes('origem'), 3) };
+      const find = test => { const i = hdr.findIndex(test); return i; };
+      idx = {
+        empresa: find(c => c.includes('empresa')),
+        codigo: find(c => c.includes('codigo')),
+        entrada: find(c => c.includes('entrada')),
+        regime: find(c => c.includes('regime')),
+        atualizacao: find(c => c.includes('atualiza')),
+        proxima: find(c => c.includes('proxim')),
+        prazo: find(c => c.includes('prazo')),
+        obsNovas: find(c => c.includes('observa'))
+      };
     } else h = -1;
+    const get = (row, key) => idx[key] >= 0 ? String(row[idx[key]] == null ? '' : row[idx[key]]).trim() : '';
     const rows = [];
     for (let i = h + 1; i < table.length; i++) {
-      const r = table[i] || [];
-      const cells = [r[idx.empresa], r[idx.entrada], r[idx.responsavel], r[idx.origem]].map(v => String(v == null ? '' : v).trim());
-      if (!cells.some(Boolean)) continue;
-      rows.push({ row: i + 1, empresa: cells[0], entrada: cells[1], responsavel: cells[2], origem: cells[3] });
+      const row = table[i] || [];
+      const empresa = get(row, 'empresa'), codigo = get(row, 'codigo');
+      if (!empresa && !codigo) continue;
+      rows.push({
+        row: i + 1, empresa, codigo, entrada: get(row, 'entrada'), regime: get(row, 'regime'),
+        atualizacao: get(row, 'atualizacao'), proxima: get(row, 'proxima'), prazo: get(row, 'prazo'), obsNovas: get(row, 'obsNovas')
+      });
     }
     return rows;
   };
   const planRelacImport = rows => {
     const u = U(), compList = P.api.companies(u), dept = legalDept();
     return rows.map(r => {
-      const company = compList.find(c => normc(c.name) === normc(r.empresa)) || compList.find(c => String(c.code || '') === r.empresa.trim()) || compList.find(c => normc(c.name).includes(normc(r.empresa)));
+      const company = (r.codigo && compList.find(c => String(c.code || '') === r.codigo))
+        || compList.find(c => normc(c.name) === normc(r.empresa))
+        || compList.find(c => normc(c.name).includes(normc(r.empresa)));
       const entryDate = parseImpDate(r.entrada) || D.iso(P.today());
-      const resp = r.responsavel ? (db().users || []).find(x => normc(x.name) === normc(r.responsavel) || normc(x.name).includes(normc(r.responsavel))) : null;
-      const responsibleId = (resp && resp.id) || (dept && dept.managerId) || u.id;
-      const origin = /outro/i.test(r.origem) ? 'outro' : 'consultec';
-      if (!company) return { ...r, status: 'erro', detail: 'Empresa não encontrada no cadastro.' };
+      const nextReturn = parseImpDate(r.prazo);
+      const responsibleId = (dept && dept.managerId) || u.id;
+      if (!company) return { ...r, status: 'erro', detail: 'Empresa não encontrada no cadastro (confira o código do PHD ou o nome).' };
       if (list().some(x => x.client === company.name && x.status !== 'concluido')) return { ...r, status: 'igual', detail: 'Já está em onboarding.', company };
-      return { ...r, status: 'nova', detail: 'Pronta para importar.', company, entryDate, responsibleId, origin };
+      return { ...r, status: 'nova', detail: 'Pronta para importar.', company, entryDate, nextReturn, responsibleId };
     });
   };
   A.relacImportTemplate = () => {
     const rows = [
-      { 'Empresa': 'Alfa Comércio LTDA', 'Data de entrada': D.fmt(D.iso(P.today())), 'Responsável': '', 'Origem': 'Consultec' },
-      { 'Empresa': '', 'Data de entrada': '', 'Responsável': '', 'Origem': '' }
+      { 'Empresa': 'Imagina Toys', 'Código PHD': '00657', 'Data de entrada': '11/11/2026', 'Regime': 'Simples', 'Última atualização': 'Alvará em emissão, CNDs passadas para a Ana Clara', 'Próxima ação': 'Marco de 30 dias', 'Prazo': '11/12/2026', 'Status': 'Em dia', 'Observações novas': '' },
+      { 'Empresa': '', 'Código PHD': '', 'Data de entrada': '', 'Regime': '', 'Última atualização': '', 'Próxima ação': '', 'Prazo': '', 'Status': '', 'Observações novas': '' }
     ];
-    P.ui.xlsx([['Empresas', rows]], 'modelo-relacionamento-cliente');
+    P.ui.xlsx([['Onboarding', rows]], 'modelo-relacionamento-cliente');
   };
   A.relacImport = () => {
     const u = U();
@@ -430,7 +446,7 @@
     A._relacImp = null;
     P.ui.modal({
       title: 'Importar empresas em onboarding', wide: true, submit: 'Importar',
-      body: `<p class="prose">Envie uma planilha (.xlsx ou .csv) com as colunas <b>Empresa</b> (nome ou código do PHD), <b>Data de entrada</b>, <b>Responsável</b> (nome, opcional) e <b>Origem</b> (Consultec ou Outro, opcional). Cabeçalho na linha 1, empresas a partir da linha 2.</p>
+      body: `<p class="prose">Envie uma planilha (.xlsx ou .csv) com as colunas <b>Empresa</b> (ou <b>Código PHD</b>), <b>Data de entrada</b>, <b>Regime</b>, <b>Última atualização</b>, <b>Próxima ação</b> e <b>Prazo</b>. A coluna <b>Status</b> é só informativa (calculamos automaticamente pelo prazo). Cabeçalho na linha 1, empresas a partir da linha 2.</p>
         <div class="btn-row">${V.btn('Baixar planilha modelo', { act: 'relacImportTemplate', icon: 'download', cls: 'ghost' })}</div>
         <label class="drop" for="relac-imp-file">${icon('file')}<span><b>Escolher planilha</b><small>.xlsx, .xls ou .csv</small></span><input type="file" id="relac-imp-file" accept=".xlsx,.xls,.csv" hidden></label>
         <div id="relac-imp-preview"></div>`,
@@ -440,13 +456,15 @@
         const novas = imp.filter(r => r.status === 'nova');
         if (!novas.length) throw new Error('Nada a importar: confira as linhas com erro ou já existentes na prévia.');
         novas.forEach(r => {
+          const notes = [r.atualizacao, r.proxima ? 'Próxima ação: ' + r.proxima : ''].filter(Boolean).join(' · ');
           const rec = {
             id: P.uid('relac'), client: r.company.name, entryDate: r.entryDate, openDate: null,
-            by: u.id, at: D.stamp(), status: 'andamento', responsibleId: r.responsibleId, origin: r.origin,
+            by: u.id, at: D.stamp(), status: 'andamento', responsibleId: r.responsibleId, origin: 'consultec',
             contactName: '', contactChannel: 'whatsapp', socios: [],
-            nextReturn: D.iso(D.add(D.parse(r.entryDate), 30)),
+            nextReturn: r.nextReturn || D.iso(D.add(D.parse(r.entryDate), 30)),
             checklist: CHECKLIST_TEMPLATE.map(text => ({ id: P.uid('rc'), text, status: 'pendente' })),
-            obs: [], history: [{ at: D.stamp(), by: u.id, action: 'Importado' }]
+            obs: notes ? [{ id: P.uid('ro'), by: u.id, at: D.stamp(), text: notes.slice(0, 400) }] : [],
+            history: [{ at: D.stamp(), by: u.id, action: 'Importado' }]
           };
           list().push(rec);
         });
