@@ -482,9 +482,12 @@
   /* ---------- Sino: avisa o responsável quando o retorno vence ---------- */
   const remind = () => {
     const u = U(); if (!u || !P.notify || missing()) return;
+    if (!canSee(u)) return;
     let seen; try { seen = JSON.parse(localStorage.getItem('prumo.relac.' + u.id) || '{}'); } catch (e) { seen = {}; }
     let n = 0;
-    list().filter(r => r.status !== 'concluido' && r.responsibleId === u.id && atrasado(r)).forEach(r => {
+    // diretoria e gerência acompanham todos os atrasados; o responsável vê só os seus
+    const relevant = P.isGlobal(u) ? list().filter(r => r.status !== 'concluido' && atrasado(r)) : list().filter(r => r.status !== 'concluido' && r.responsibleId === u.id && atrasado(r));
+    relevant.forEach(r => {
       const key = r.id + ':' + r.nextReturn;
       if (seen[key]) return;
       seen[key] = 1; n++;
