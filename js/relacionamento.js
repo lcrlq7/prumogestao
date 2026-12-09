@@ -350,6 +350,13 @@
       return { ...r, status: 'nova', detail: 'Pronta para importar.', company, entryDate, responsibleId, origin };
     });
   };
+  A.relacImportTemplate = () => {
+    const rows = [
+      { 'Empresa': 'Alfa Comércio LTDA', 'Data de entrada': D.fmt(D.iso(P.today())), 'Responsável': '', 'Origem': 'Consultec' },
+      { 'Empresa': '', 'Data de entrada': '', 'Responsável': '', 'Origem': '' }
+    ];
+    P.ui.xlsx([['Empresas', rows]], 'modelo-relacionamento-cliente');
+  };
   A.relacImport = () => {
     const u = U();
     if (!canSee(u)) return P.toast('Esta página é específica da Legalização.', 'err');
@@ -358,6 +365,7 @@
     P.ui.modal({
       title: 'Importar empresas em onboarding', wide: true, submit: 'Importar',
       body: `<p class="prose">Envie uma planilha (.xlsx ou .csv) com as colunas <b>Empresa</b> (nome ou código do PHD), <b>Data de entrada</b>, <b>Responsável</b> (nome, opcional) e <b>Origem</b> (Consultec ou Outro, opcional). Cabeçalho na linha 1, empresas a partir da linha 2.</p>
+        <div class="btn-row">${V.btn('Baixar planilha modelo', { act: 'relacImportTemplate', icon: 'download', cls: 'ghost' })}</div>
         <label class="drop" for="relac-imp-file">${icon('file')}<span><b>Escolher planilha</b><small>.xlsx, .xls ou .csv</small></span><input type="file" id="relac-imp-file" accept=".xlsx,.xls,.csv" hidden></label>
         <div id="relac-imp-preview"></div>`,
       onSubmit: () => {
