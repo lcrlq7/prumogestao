@@ -427,7 +427,7 @@
     m.hidden = false;
     modalHandler = onSubmit || null;
     const f = m.querySelector('input:not([type=hidden]):not([readonly]):not([disabled]), select:not([disabled]), textarea');
-    if (f) setTimeout(() => f.focus(), 30);
+    if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
   }
   function closeModal() {
     const m = $('#modal-root'); m.hidden = true; m.innerHTML = ''; modalHandler = null;

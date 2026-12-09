@@ -37,6 +37,16 @@
   const STATUS_CYCLE = ['pendente', 'andamento', 'concluido', 'na'];
   const STATUS_LABEL = { pendente: 'Pendente', andamento: 'Em andamento', concluido: 'Concluído', na: 'Não se aplica' };
   const STATUS_ICON = { pendente: 'clock', andamento: 'refresh', concluido: 'check', na: 'x' };
+  const SOCIO_TIPO_LABEL = { administrador: 'Sócio administrador', normal: 'Sócio' };
+  const SOCIO_MAX = { administrador: 2, normal: 5 };
+  /* registros antigos tinham "socios" como texto livre; migra pra lista estruturada na primeira abertura */
+  const sociosOf = r => {
+    if (!Array.isArray(r.socios)) {
+      const legacy = typeof r.socios === 'string' ? r.socios.trim() : '';
+      r.socios = legacy ? [{ id: P.uid('soc'), name: legacy, phone: '', tipo: 'normal' }] : [];
+    }
+    return r.socios;
+  };
 
   P.relac = {
     canSee,
@@ -120,8 +130,8 @@
         <label class="field span3"><span>Responsável pelo relacionamento</span><select id="relac-resp">${people.map(x => `<option value="${esc(x.id)}" ${x.id === defResp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
         <label class="field span2"><span>Contato do cliente</span><input type="text" id="relac-contact" placeholder="Nome do contato"></label>
         <label class="field"><span>Canal preferido</span><select id="relac-channel"><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="outro">Outro</option></select></label>
-        <label class="field span3"><span>Sócios</span><input type="text" id="relac-socios" maxlength="300" placeholder="Nomes dos sócios"></label>
-      </div>`,
+      </div>
+      <p class="fine">Os sócios são cadastrados depois de criar, dentro do onboarding da empresa.</p>`,
       onSubmit: m => {
         const client = $('#relac-co', m).value.trim(), entryDate = $('#relac-entry', m).value;
         if (!comps.includes(client)) throw new Error('Escolha uma empresa do cadastro (digite e selecione na lista).');
@@ -130,7 +140,7 @@
           id: P.uid('relac'), client, entryDate, openDate: $('#relac-open', m).value || null, by: u.id, at: D.stamp(), status: 'andamento',
           responsibleId: $('#relac-resp', m).value, origin: $('#relac-origin', m).value,
           contactName: $('#relac-contact', m).value.trim(), contactChannel: $('#relac-channel', m).value,
-          socios: $('#relac-socios', m).value.trim(),
+          socios: [],
           nextReturn: D.iso(D.add(D.parse(entryDate), 30)),
           checklist: CHECKLIST_TEMPLATE.map(text => ({ id: P.uid('rc'), text, status: 'pendente' })),
           obs: [], history: [{ at: D.stamp(), by: u.id, action: 'Criado' }]
@@ -149,6 +159,14 @@
     const r = list().find(x => x.id === el.dataset.id);
     if (!r) return;
     const u = U(), c = companyOf(r), resp = P.user(r.responsibleId), pg = progress(r), stt = statusOf(r);
+    const socios = sociosOf(r);
+    const nAdmin = socios.filter(s => s.tipo === 'administrador').length;
+    const nNormal = socios.length - nAdmin;
+    const socioFull = nAdmin >= SOCIO_MAX.administrador && nNormal >= SOCIO_MAX.normal;
+    const sociosRows = socios.map(s => `<li>
+      <div><b>${esc(s.name)}</b><small class="muted">${SOCIO_TIPO_LABEL[s.tipo] || 'Sócio'}${s.phone ? ' · ' + esc(s.phone) : ''}</small></div>
+      ${V.ibtn('trash', 'Remover sócio', { act: 'relacSocioDel', cls: 'wr-del', attrs: `data-id="${r.id}" data-sid="${s.id}"` })}
+    </li>`).join('');
     const checklistRows = (r.checklist || []).map(i => `<li class="st-${i.status}">
       <button type="button" class="ibtn" title="Clique para mudar o status" data-act="relacItemCycle" data-id="${r.id}" data-iid="${i.id}">${icon(STATUS_ICON[i.status])}</button>
       <div><b>${esc(i.text)}</b><small class="muted">${STATUS_LABEL[i.status]}${i.by ? ' · ' + esc(P.firstName((P.user(i.by) || {}).name || '—')) + (i.at ? ' em ' + esc(i.at) : '') : ''}</small></div>
@@ -161,10 +179,13 @@
       title: r.client, wide: true, cancel: 'Fechar', submit: '',
       body: `<div class="fgrid">
         ${c ? `<p class="prose span3"><b>${esc(c.name)}</b>${c.tradeName && c.tradeName !== c.name ? ' · ' + esc(c.tradeName) : ''}${c.cnpj ? ' · ' + esc(c.cnpj) : ''}${c.since ? ' · cliente desde ' + esc(D.fmt(c.since)) : ''} · ${V.regime(c.regime)}</p>` : ''}
-        <p class="prose span3">${r.openDate ? 'Aberta em <b>' + esc(D.fmt(r.openDate)) + '</b> · ' : ''}Entrada na Consultec em <b>${esc(D.fmt(r.entryDate))}</b> · Origem: ${r.origin === 'outro' ? 'veio de outro escritório' : 'aberta pela Consultec'}${r.socios ? ' · Sócios: ' + esc(r.socios) : ''}</p>
+        <p class="prose span3">${r.openDate ? 'Aberta em <b>' + esc(D.fmt(r.openDate)) + '</b> · ' : ''}Entrada na Consultec em <b>${esc(D.fmt(r.entryDate))}</b> · Origem: ${r.origin === 'outro' ? 'veio de outro escritório' : 'aberta pela Consultec'}</p>
         <p class="prose span3">Responsável: <b>${resp ? esc(resp.name) : '—'}</b> · Contato: ${r.contactName ? esc(r.contactName) : '<span class="muted">não informado</span>'}${r.contactChannel ? ' (' + ({ whatsapp: 'WhatsApp', email: 'E-mail', outro: 'Outro' }[r.contactChannel] || r.contactChannel) + ')' : ''}</p>
         <p class="prose span3">Próximo retorno: <b>${r.nextReturn ? esc(D.fmt(r.nextReturn)) : '—'}</b> ${V.btn('Definir retorno', { act: 'relacReturnEdit', cls: 'sm ghost', icon: 'calendar', attrs: `data-id="${r.id}"` })} · Status: <span class="badge ${STATUS_CLS[stt]}">${STATUS_TXT[stt]}</span></p>
       </div>
+      <h4 class="sub-h">Sócios</h4>
+      <ul class="wr-list relac-socios">${sociosRows || '<li class="fine">Nenhum sócio cadastrado.</li>'}</ul>
+      ${V.btn('Adicionar sócio', { act: 'relacSocioAdd', cls: 'sm ghost', icon: 'plus', attrs: `data-id="${r.id}" ${socioFull ? 'disabled title="Limite de sócios atingido (2 administradores e 5 normais)."' : ''}` })}
       <h4 class="sub-h">Checklist de onboarding · ${pg.done}/${pg.total}</h4>
       <ul class="wr-list relac-checklist">${checklistRows}</ul>
       ${V.btn('Adicionar item', { act: 'relacItemAdd', cls: 'sm ghost', icon: 'plus', attrs: `data-id="${r.id}"` })}
@@ -194,6 +215,42 @@
     i.by = u.id; i.at = D.stamp();
     P.store.save(); P.render(); reopenDetail(r.id);
   };
+  A.relacSocioAdd = el => {
+    const u = U(), r = list().find(x => x.id === el.dataset.id);
+    if (!r || !canSee(u)) return;
+    const socios = sociosOf(r);
+    const nAdmin = socios.filter(s => s.tipo === 'administrador').length;
+    const nNormal = socios.length - nAdmin;
+    if (nAdmin >= SOCIO_MAX.administrador && nNormal >= SOCIO_MAX.normal) return P.toast('Limite de sócios atingido (2 administradores e 5 normais).', 'err');
+    P.ui.modal({
+      title: 'Adicionar sócio', submit: 'Adicionar',
+      body: `<div class="fgrid">
+        <label class="field span2"><span>Nome</span><input type="text" id="relac-socio-nome" maxlength="120"></label>
+        <label class="field"><span>Telefone</span><input type="tel" id="relac-socio-tel" maxlength="20" placeholder="(00) 00000-0000"></label>
+        <label class="field span3"><span>Tipo de sócio</span><select id="relac-socio-tipo">
+          <option value="normal" ${nNormal >= SOCIO_MAX.normal ? 'disabled' : ''}>Sócio${nNormal >= SOCIO_MAX.normal ? ' (limite atingido)' : ''}</option>
+          <option value="administrador" ${nAdmin >= SOCIO_MAX.administrador ? 'disabled' : ''}>Sócio administrador${nAdmin >= SOCIO_MAX.administrador ? ' (limite atingido)' : ''}</option>
+        </select></label>
+      </div>`,
+      onSubmit: m => {
+        const name = $('#relac-socio-nome', m).value.trim();
+        if (!name) throw new Error('Informe o nome do sócio.');
+        const tipo = $('#relac-socio-tipo', m).value, phone = $('#relac-socio-tel', m).value.trim();
+        const cur = sociosOf(r), curAdmin = cur.filter(s => s.tipo === 'administrador').length, curNormal = cur.length - curAdmin;
+        if (tipo === 'administrador' && curAdmin >= SOCIO_MAX.administrador) throw new Error('Máximo de 2 sócios administradores.');
+        if (tipo !== 'administrador' && curNormal >= SOCIO_MAX.normal) throw new Error('Máximo de 5 sócios normais.');
+        r.socios = cur.concat([{ id: P.uid('soc'), name, phone, tipo }]);
+        P.store.save(); P.render(); reopenDetail(r.id);
+        return false;
+      }
+    });
+  };
+  A.relacSocioDel = el => {
+    const u = U(), r = list().find(x => x.id === el.dataset.id);
+    if (!r || !canSee(u)) return;
+    r.socios = sociosOf(r).filter(s => s.id !== el.dataset.sid);
+    P.store.save(); P.render(); reopenDetail(r.id);
+  };
   A.relacItemAdd = el => {
     const u = U(), r = list().find(x => x.id === el.dataset.id);
     if (!r || !canSee(u)) return;
@@ -205,6 +262,7 @@
         if (!lines.length) throw new Error('Escreva pelo menos um item.');
         r.checklist = (r.checklist || []).concat(lines.map(text => ({ id: P.uid('rc'), text, status: 'pendente' })));
         P.store.save(); P.render(); reopenDetail(r.id);
+        return false;
       }
     });
   };
@@ -229,6 +287,7 @@
       onSubmit: m => {
         r.nextReturn = $('#relac-ret', m).value || null;
         P.store.save(); P.toast('Retorno atualizado.'); P.render(); reopenDetail(r.id);
+        return false;
       }
     });
     document.querySelectorAll('[data-days]').forEach(b => b.addEventListener('click', () => {
@@ -377,7 +436,7 @@
           const rec = {
             id: P.uid('relac'), client: r.company.name, entryDate: r.entryDate, openDate: null,
             by: u.id, at: D.stamp(), status: 'andamento', responsibleId: r.responsibleId, origin: r.origin,
-            contactName: '', contactChannel: 'whatsapp', socios: '',
+            contactName: '', contactChannel: 'whatsapp', socios: [],
             nextReturn: D.iso(D.add(D.parse(r.entryDate), 30)),
             checklist: CHECKLIST_TEMPLATE.map(text => ({ id: P.uid('rc'), text, status: 'pendente' })),
             obs: [], history: [{ at: D.stamp(), by: u.id, action: 'Importado' }]
