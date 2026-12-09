@@ -167,12 +167,17 @@
       <div><b>${esc(s.name)}</b><small class="muted">${SOCIO_TIPO_LABEL[s.tipo] || 'Sócio'}${s.phone ? ' · ' + esc(s.phone) : ''}</small></div>
       ${V.ibtn('trash', 'Remover sócio', { act: 'relacSocioDel', cls: 'wr-del', attrs: `data-id="${r.id}" data-sid="${s.id}"` })}
     </li>`).join('');
-    const checklistRows = (r.checklist || []).map(i => `<li class="st-${i.status}">
+    const checklistRows = (r.checklist || []).map(i => {
+      const pend = i.pendId ? (db().pendencias || []).find(p => p.id === i.pendId) : null;
+      const pendOpen = pend && pend.status !== 'resolvida';
+      const pendNote = pend ? `<small class="muted"> · ${pendOpen ? 'pendência aberta na Central' : 'pendência resolvida na Central'}</small>` : '';
+      return `<li class="st-${i.status}">
       <button type="button" class="ibtn" title="Clique para mudar o status" data-act="relacItemCycle" data-id="${r.id}" data-iid="${i.id}">${icon(STATUS_ICON[i.status])}</button>
-      <div><b>${esc(i.text)}</b><small class="muted">${STATUS_LABEL[i.status]}${i.by ? ' · ' + esc(P.firstName((P.user(i.by) || {}).name || '—')) + (i.at ? ' em ' + esc(i.at) : '') : ''}</small></div>
-      ${V.ibtn('alert', 'Criar pendência na Central de pendências', { act: 'relacItemToPend', attrs: `data-id="${r.id}" data-iid="${i.id}"` })}
+      <div><b>${esc(i.text)}</b><small class="muted">${STATUS_LABEL[i.status]}${i.by ? ' · ' + esc(P.firstName((P.user(i.by) || {}).name || '—')) + (i.at ? ' em ' + esc(i.at) : '') : ''}</small>${pendNote}</div>
+      ${pendOpen ? '' : V.ibtn('alert', 'Criar pendência na Central de pendências', { act: 'relacItemToPend', attrs: `data-id="${r.id}" data-iid="${i.id}"` })}
       ${V.ibtn('trash', 'Remover item', { act: 'relacItemDel', cls: 'wr-del', attrs: `data-id="${r.id}" data-iid="${i.id}"` })}
-    </li>`).join('');
+    </li>`;
+    }).join('');
     const obsList = (r.obs || []).map(n => { const x = P.user(n.by) || { id: '?', name: 'Pessoa removida' };
       return `<li>${V.avatar(x, 'sm')}<div class="wr-c"><div class="wr-ch"><b>${esc(x.name)}</b><small class="muted">${esc(n.at)}</small>${n.by === u.id || P.isGlobal(u) ? V.ibtn('trash', 'Excluir observação', { act: 'relacObsDel', cls: 'wr-del', attrs: `data-id="${r.id}" data-nid="${n.id}"` }) : ''}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div></li>`; }).join('');
     P.ui.modal({
@@ -345,10 +350,12 @@
         const text = $('#relac-pend-tx', m).value.trim();
         if (text.length < 3) throw new Error('Descreva a pendência cadastral.');
         const dept = legalDept();
-        const p = { id: P.uid('pend'), client: r.client, text, deptId: dept ? dept.id : null, by: u.id, at: D.stamp(), status: 'aberta', history: [{ at: D.stamp(), by: u.id, action: 'Criada' }] };
+        const p = { id: P.uid('pend'), client: r.client, text, deptId: dept ? dept.id : null, by: u.id, at: D.stamp(), status: 'aberta', history: [{ at: D.stamp(), by: u.id, action: 'Criada' }], relacId: r.id, relacItemId: i.id };
         (db().pendencias = db().pendencias || []).push(p);
+        i.pendId = p.id;
         P.audit(u, 'Pendência cadastral criada a partir do onboarding', p.id, r.client + ' · ' + text);
-        P.store.save(); P.toast('Pendência registrada na Central de pendências.'); P.render();
+        P.store.save(); P.toast('Pendência registrada na Central de pendências.'); P.render(); reopenDetail(r.id);
+        return false;
       }
     });
   };

@@ -31,6 +31,15 @@
   const list = () => (db().pendencias = db().pendencias || []);
   const st = () => (S().pendv = S().pendv || { tab: 'abertas', q: '', open: '' });
   const missing = () => !!P.pendMissing;
+  /* quando a pendência veio de um item do checklist do relacionamento com o cliente, resolver/reabrir
+     aqui reflete direto no status desse item, sem precisar ir lá marcar de novo */
+  const syncRelacItem = (p, status, u) => {
+    if (!p.relacId || !p.relacItemId) return;
+    const r = (db().clientOnboarding || []).find(x => x.id === p.relacId);
+    const i = r && (r.checklist || []).find(x => x.id === p.relacItemId);
+    if (!i) return;
+    i.status = status; i.by = u.id; i.at = D.stamp();
+  };
 
   const notesThread = p => {
     const notes = p.notes || [];
@@ -95,6 +104,7 @@
     if (!confirm('Marcar esta pendência como resolvida?')) return;
     p.status = 'resolvida'; p.resolvedBy = u.id; p.resolvedAt = D.stamp();
     (p.history = p.history || []).push({ at: D.stamp(), by: u.id, action: 'Resolvida' });
+    syncRelacItem(p, 'concluido', u);
     P.audit(u, 'Pendência cadastral resolvida', p.id, p.client);
     P.store.save(); P.toast('Pendência marcada como resolvida.'); P.render();
   };
@@ -127,6 +137,7 @@
     if (!p || !canSee(u)) return;
     p.status = 'aberta'; p.resolvedBy = null; p.resolvedAt = null;
     (p.history = p.history || []).push({ at: D.stamp(), by: u.id, action: 'Reaberta' });
+    syncRelacItem(p, 'andamento', u);
     P.audit(u, 'Pendência cadastral reaberta', p.id, p.client);
     P.store.save(); P.toast('Pendência reaberta.'); P.render();
   };
