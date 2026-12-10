@@ -20,6 +20,24 @@ não em subpastas como `gov.br/esocial/pt-br/noticias/RSS` (essas devolvem 404).
 recusar pedidos repetidos em sequência rápida durante o teste — mais um motivo para respeitar bem o
 intervalo mínimo de 30 minutos entre consultas à mesma fonte.
 
+## Imprensa geral (RSS confirmado, sempre com filtro de palavra-chave de setor)
+
+Essas não são fontes oficiais do escritório — publicam de tudo, não só assunto contábil/fiscal — por
+isso entram como `generic: true` no motor: só viram notícia no painel quando o texto bate com alguma
+palavra-chave de setor (igual já era feito com o feed geral do gov.br).
+
+| Fonte | Endereço que funcionou | Observação |
+|---|---|---|
+| G1 Economia | `https://g1.globo.com/rss/g1/economia/` | Feed público de longa data da Globo, sem restrição de uso |
+| Agência Brasil | `https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml` | Agência de notícias oficial (EBC) |
+| Jota | `https://www.jota.info/feed` | Site especializado em direito/tributário — boa cobertura de reforma tributária |
+| Poder360 | `https://www.poder360.com.br/feed/` | Cobertura de política e economia |
+
+Descartado: o feed de busca por palavra-chave do Google Notícias (`news.google.com/rss/search?q=...`)
+funciona, mas o próprio aviso de direitos autorais do feed restringe o uso a "leitor de RSS pessoal,
+sem fins comerciais" — não serve pra um painel interno de empresa. "The News" não tem RSS público
+(conteúdo de newsletter fechada).
+
 ## Sem RSS confirmado — vão precisar de leitura de página (HTML), como a especificação já previa
 
 | Fonte | O que foi tentado | Observação |

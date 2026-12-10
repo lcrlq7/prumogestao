@@ -1,8 +1,8 @@
 // Painel de notícias — motor de coleta (Supabase Edge Function).
 //
-// Primeira versão: só as 2 fontes com RSS já confirmado na especificação (seção 2.2).
-// As demais fontes (sem RSS confirmado, ou que exigem ler a página em HTML) entram depois,
-// uma por vez, conforme forem testadas — ver o checklist da especificação.
+// Fontes oficiais (seção 2.2 da especificação) + imprensa geral (G1, Agência Brasil, Jota,
+// Poder360), essa última sempre filtrada por palavra-chave de setor. As fontes sem RSS
+// confirmado (ou que exigem ler a página em HTML) entram depois, conforme forem testadas.
 //
 // Como implantar:
 //   1. No painel do Supabase: Edge Functions → Create a new function → nome "noticias-coletar" → cole este código.
@@ -42,7 +42,13 @@ const SOURCES = [
   { name: 'NFS-e Nacional', url: 'https://www.gov.br/nfse/RSS', official: true, defaultSectors: ['Fiscal'], generic: false },
   // CFC roda em WordPress: confirmado por "/feed" (RSS 2.0 padrão). O site chegou a recusar
   // pedidos repetidos em sequência rápida durante o teste — respeitar bem o intervalo mínimo de 30 min.
-  { name: 'CFC', url: 'https://cfc.org.br/feed', official: true, defaultSectors: ['Contábil'], generic: false }
+  { name: 'CFC', url: 'https://cfc.org.br/feed', official: true, defaultSectors: ['Contábil'], generic: false },
+  // Imprensa geral (não-oficial): cobrem reforma tributária, mudanças de jornada/escala etc. antes
+  // dos órgãos oficiais, mas publicam de tudo — por isso "generic: true" (só entra com palavra-chave).
+  { name: 'G1 Economia', url: 'https://g1.globo.com/rss/g1/economia/', official: false, defaultSectors: [], generic: true },
+  { name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', official: true, defaultSectors: [], generic: true },
+  { name: 'Jota', url: 'https://www.jota.info/feed', official: false, defaultSectors: [], generic: true },
+  { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', official: false, defaultSectors: [], generic: true }
 ];
 
 type NoticiaConfig = {
