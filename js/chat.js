@@ -211,7 +211,8 @@
   const STICKERS = [
     // animadas: o mascote (GIF em img/figurinhas); o emoji serve de prévia na lista de conversas
     ['mascote-oi', '👋', 'Oi!', '#1f6f9c', 'img/figurinhas/mascote-oi.gif'], ['mascote-joinha', '👍', 'Joinha!', '#2f8f5b', 'img/figurinhas/mascote-joinha.gif'],
-    ['mascote-cafe', '☕', 'Café?', '#7c4a2d', 'img/figurinhas/mascote-cafe.gif'],
+    ['mascote-cafe', '☕', 'Café?', '#7c4a2d', 'img/figurinhas/mascote-cafe.gif'], ['mascote-trabalhando', '💻', 'Muito trabalho!', '#1f6f9c', 'img/figurinhas/mascote-trabalhando.mp4'], ['mascote-relax', '😎', 'Relaxando', '#0f766e', 'img/figurinhas/mascote-relax.mp4'],
+    ['mascote-carinho', '🫶', 'Carinho!', '#db2777', 'img/figurinhas/mascote-carinho.mp4'], ['mascote-eba', '🙌', 'Ebaaa!', '#d97706', 'img/figurinhas/mascote-eba.mp4'], ['mascote-bravo', '😠', 'Bravo!', '#dc2626', 'img/figurinhas/mascote-bravo.mp4'], ['mascote-beleza', '👍', 'Beleza!', '#2f8f5b', 'img/figurinhas/mascote-beleza.mp4'],
     ['sim', '✅', 'Sim!', '#2f8f5b'], ['nao', '❌', 'Não', '#dc2626'], ['talvez', '🤔', 'Talvez', '#d97706'], ['claro', '👍', 'Com certeza!', '#2f8f5b'],
     ['ok', '🆗', 'Ok!', '#1f6f9c'], ['nao-sei', '🤷', 'Não sei', '#64748b'], ['pode-ser', '🙂', 'Pode ser', '#0f766e'], ['depois', '🕒', 'Depois eu vejo', '#64748b'],
     ['agora', '⚡', 'Agora mesmo', '#ca8a04'], ['concordo', '🤝', 'Concordo', '#2f8f5b'], ['discordo', '🙅', 'Discordo', '#dc2626'], ['sem-problema', '😎', 'Sem problema', '#1f6f9c'],
@@ -250,7 +251,7 @@
   const STK = Object.fromEntries(STICKERS.map(s => [s[0], s]));
   const stickerOf = t => { const m = /^::fig:([a-z0-9-]+)::$/.exec(String(t || '')); return m && STK[m[1]] ? STK[m[1]] : null; };
   const stickerHtml = s => s[4]
-    ? `<div class="stk stk-img" role="img" aria-label="Figurinha animada: ${esc(s[2])}" title="${esc(s[2])}"><img src="${s[4]}" alt="" loading="lazy" decoding="async" width="150" height="150"></div>`
+    ? `<div class="stk stk-img" role="img" aria-label="Figurinha animada: ${esc(s[2])}" title="${esc(s[2])}">${/\.mp4$/.test(s[4]) ? `<video src="${s[4]}" autoplay loop muted playsinline preload="metadata" width="150" height="150"></video>` : `<img src="${s[4]}" alt="" loading="lazy" decoding="async" width="150" height="150">`}</div>`
     : `<div class="stk" data-st="--stk:${s[3]}" role="img" aria-label="Figurinha: ${esc(s[2])}"><span class="stk-e">${s[1]}</span><span class="stk-t">${esc(s[2])}</span></div>`;
   const previewText = t => stickerOf(t) ? 'Figurinha ' + stickerOf(t)[1] : t;
   const recent = {
