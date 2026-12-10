@@ -87,15 +87,22 @@ function parseItems(xml: string): { title: string; link: string; date: string; d
   return items;
 }
 
+// bate a palavra-chave só como palavra/expressão inteira, não como pedaço de outra palavra —
+// senão "det" (sigla do DET) casava com qualquer "detalhe", "detenção" etc. da imprensa geral
+function keywordMatches(text: string, keyword: string): boolean {
+  const esc = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(^|[^a-z0-9])' + esc + '($|[^a-z0-9])', 'i').test(text);
+}
+
 function sectorsFor(text: string, keywords: Record<string, string[]>): string[] {
   const t = norm(text);
-  const hits = Object.entries(keywords).filter(([, words]) => words.some(w => w && t.includes(norm(w)))).map(([sec]) => sec);
+  const hits = Object.entries(keywords).filter(([, words]) => words.some(w => w && keywordMatches(t, norm(w)))).map(([sec]) => sec);
   return hits;
 }
 
 function isAlert(title: string, terms: string[]): boolean {
   const t = norm(title);
-  return terms.some(term => term && t.includes(norm(term)));
+  return terms.some(term => term && keywordMatches(t, norm(term)));
 }
 
 Deno.serve(async () => {
