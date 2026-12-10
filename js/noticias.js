@@ -17,10 +17,10 @@
   P.PAGES.noticias = ['admin', 'office', 'manager', 'employee'];
 
   const DEFAULT_SECTOR_KEYWORDS = {
-    'DP': ['esocial', 'fgts', 'dctfweb', 'folha', 'salario', 'ferias', '13o', 'clt', 'inss', 'rescisao', 'det', 'trabalho', 'previdencia', 'escala 6x1', 'escala 5x2', 'jornada de trabalho', 'folga remunerada'],
+    'DP': ['esocial', 'fgts', 'dctfweb', 'folha', 'salario', 'ferias', '13o', 'clt', 'inss', 'rescisao', 'det', 'mercado de trabalho', 'reforma trabalhista', 'previdencia social', 'escala 6x1', 'escala 5x2', 'jornada de trabalho', 'folga remunerada'],
     'Fiscal': ['icms', 'iss', 'nf-e', 'nfs-e', 'nfc-e', 'simples nacional', 'cbs', 'ibs', 'reforma tributaria', 'sped', 'efd', 'nota tecnica', 'pis', 'cofins', 'irpj', 'csll', 'dctf'],
-    'Contábil': ['cfc', 'nbc', 'cpc', 'ecd', 'ecf', 'balanco', 'demonstracoes contabeis', 'auditoria'],
-    'Legalização': ['jucerja', 'drei', 'cnpj', 'redesim', 'alvara', 'licenca', 'vigilancia sanitaria', 'cnae', 'contrato social'],
+    'Contábil': ['cfc', 'nbc', 'cpc', 'ecd', 'ecf', 'balanco patrimonial', 'demonstracoes contabeis', 'auditoria contabil', 'auditoria independente'],
+    'Legalização': ['jucerja', 'drei', 'cnpj', 'redesim', 'alvara', 'licenca de funcionamento', 'vigilancia sanitaria', 'cnae', 'contrato social'],
     'BPO': ['bpo', 'conciliacao', 'contas a pagar', 'contas a receber', 'pix', 'boleto', 'pgfn', 'parcelamento', 'transacao tributaria']
   };
   const DEFAULT_ALERT_TERMS = ['prorroga', 'prazo', 'vence', 'vencimento', 'obrigatorio', 'obrigatoriedade', 'a partir de', 'indisponivel', 'fora do ar', 'instabilidade', 'multa', 'exclusao'];
