@@ -211,8 +211,8 @@
   const STICKERS = [
     // animadas: o mascote (GIF em img/figurinhas); o emoji serve de prévia na lista de conversas
     ['mascote-oi', '👋', 'Oi!', '#1f6f9c', 'img/figurinhas/mascote-oi.gif'], ['mascote-joinha', '👍', 'Joinha!', '#2f8f5b', 'img/figurinhas/mascote-joinha.gif'],
-    ['mascote-cafe', '☕', 'Café?', '#7c4a2d', 'img/figurinhas/mascote-cafe.gif'], ['mascote-trabalhando', '💻', 'Muito trabalho!', '#1f6f9c', 'img/figurinhas/mascote-trabalhando.mp4'], ['mascote-relax', '😎', 'Relaxando', '#0f766e', 'img/figurinhas/mascote-relax.mp4'],
-    ['mascote-carinho', '🫶', 'Carinho!', '#db2777', 'img/figurinhas/mascote-carinho.mp4'], ['mascote-eba', '🙌', 'Ebaaa!', '#d97706', 'img/figurinhas/mascote-eba.mp4'], ['mascote-bravo', '😠', 'Bravo!', '#dc2626', 'img/figurinhas/mascote-bravo.mp4'], ['mascote-beleza', '👍', 'Beleza!', '#2f8f5b', 'img/figurinhas/mascote-beleza.mp4'],
+    ['mascote-cafe', '☕', 'Café?', '#7c4a2d', 'img/figurinhas/mascote-cafe.gif'], ['mascote-trabalhando', '💻', 'Muito trabalho!', '#1f6f9c', 'img/figurinhas/mascote-trabalhando.webp'], ['mascote-relax', '😎', 'Relaxando', '#0f766e', 'img/figurinhas/mascote-relax.webp'],
+    ['mascote-carinho', '🫶', 'Carinho!', '#db2777', 'img/figurinhas/mascote-carinho.webp'], ['mascote-eba', '🙌', 'Ebaaa!', '#d97706', 'img/figurinhas/mascote-eba.webp'], ['mascote-bravo', '😠', 'Bravo!', '#dc2626', 'img/figurinhas/mascote-bravo.webp'], ['mascote-beleza', '👍', 'Beleza!', '#2f8f5b', 'img/figurinhas/mascote-beleza.webp'],
     ['sim', '✅', 'Sim!', '#2f8f5b'], ['nao', '❌', 'Não', '#dc2626'], ['talvez', '🤔', 'Talvez', '#d97706'], ['claro', '👍', 'Com certeza!', '#2f8f5b'],
     ['ok', '🆗', 'Ok!', '#1f6f9c'], ['nao-sei', '🤷', 'Não sei', '#64748b'], ['pode-ser', '🙂', 'Pode ser', '#0f766e'], ['depois', '🕒', 'Depois eu vejo', '#64748b'],
     ['agora', '⚡', 'Agora mesmo', '#ca8a04'], ['concordo', '🤝', 'Concordo', '#2f8f5b'], ['discordo', '🙅', 'Discordo', '#dc2626'], ['sem-problema', '😎', 'Sem problema', '#1f6f9c'],
