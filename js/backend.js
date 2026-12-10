@@ -102,6 +102,9 @@
     // relacionamento com o cliente (onboarding das empresas da Legalização): se a tabela não existir, a página avisa (optional)
     { key: 'clientOnboarding', table: 'client_onboarding', optional: true, flag: 'relacMissing' },
     { key: 'movAlerts', table: 'mov_alerts', optional: true, flag: 'movAlertsMissing' },
+    // painel de notícias contábeis e fiscais: se a tabela não existir, a página avisa (optional)
+    { key: 'noticias', table: 'noticias', optional: true, flag: 'noticiasMissing' },
+    { key: 'noticiasConfig', table: 'noticias_config', optional: true, flag: 'noticiasMissing' },
     // avisos com a mascote (sacode a tela de quem recebe, ao vivo): se a tabela não existir, o botão avisa (optional)
     { key: 'mascoteAvisos', table: 'mascote_avisos', optional: true, flag: 'mascoteMissing' },
     { key: 'companyFees', table: 'company_fees' },

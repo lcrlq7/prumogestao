@@ -93,7 +93,7 @@
   const PAGE_LABEL = {
     dashboard: 'Dashboard', melhorias: 'Sugestões de melhoria', certificados: 'Certificados digitais', carteira: 'Carteira de empresas', lixeira: 'Lixeira', equipe: 'Minha Equipe', funcionario: 'Colaborador', atividades: 'Atividades', lancamentos: 'Lançamentos', metas: 'Metas',
     insights: 'Insights', ranking: 'Ranking', calendario: 'Calendário', relatorios: 'Relatórios', historico: 'Histórico', alertas: 'Alertas',
-    configuracoes: 'Configurações', departamentos: 'Departamentos', funcionarios: 'Funcionários', gestores: 'Gestores e diretoria', pesos: 'Pesos das Atividades', gerais: 'Configurações Gerais', ferias: 'Férias', mural: 'Mural de reconhecimentos', comunicacao: 'Comunicação', empresas: 'Empresas', financeiro: 'Financeiro', solicitacoes: 'Solicitações de compra', os: 'Ordens de serviço', inadimplencia: 'Inadimplência', plr: 'PLR', datasdp: 'Datas do DP', sala: 'Sala de reuniões', eventos: 'Eventos do setor', pendencias: 'Central de pendências', movalerts: 'Avisos de movimento'
+    configuracoes: 'Configurações', departamentos: 'Departamentos', funcionarios: 'Funcionários', gestores: 'Gestores e diretoria', pesos: 'Pesos das Atividades', gerais: 'Configurações Gerais', ferias: 'Férias', mural: 'Mural de reconhecimentos', comunicacao: 'Comunicação', empresas: 'Empresas', financeiro: 'Financeiro', solicitacoes: 'Solicitações de compra', os: 'Ordens de serviço', inadimplencia: 'Inadimplência', plr: 'PLR', datasdp: 'Datas do DP', sala: 'Sala de reuniões', eventos: 'Eventos do setor', pendencias: 'Central de pendências', movalerts: 'Avisos de movimento', noticias: 'Painel de Notícias'
   };
   function parse(path) {
     path = String(path || '').replace(/^#?\/?/, '');
@@ -149,6 +149,7 @@
       ['melhorias', 'Sugestões de melhoria', 'bulb', P.sugBadge ? P.sugBadge(u) : 0],
       ['empresas', 'Empresas', 'briefcase'],
       ['pendencias', 'Central de pendências', 'alert', P.pend ? P.pend.badge(u) : 0],
+      ['noticias', 'Painel de Notícias', 'megaphone', P.noticias ? P.noticias.badge() : 0],
       ['relacionamento', 'Relacionamento com o Cliente', 'hand', P.relac ? P.relac.badge(u) : 0],
       ['movalerts', 'Avisos de movimento', 'alert', P.movAlert ? P.movAlert.badge() : 0],
       ['certificados', 'Certificados digitais', 'shield'],
@@ -187,7 +188,7 @@
     ['trabalho', 'Trabalho', ['atividades', 'os', 'lancamentos', 'calendario', 'sala', 'eventos', 'datasdp', 'pendencias', 'relacionamento']],
     ['pessoas', 'Pessoas', ['comunicacao', 'equipe', 'mural', 'ranking', 'metas', 'ferias', 'melhorias']],
     ['clientes', 'Clientes', ['empresas', 'carteira', 'certificados', 'inadimplencia', 'movalerts']],
-    ['gestao', 'Gestão', ['insights', 'relatorios', 'historico']],
+    ['gestao', 'Gestão', ['insights', 'relatorios', 'historico', 'noticias']],
     ['adm', 'Financeiro e compras', ['plr', 'solicitacoes', 'financeiro']]
   ];
   const navShut = () => { if (!S.navShut) { try { S.navShut = JSON.parse(ls.get('prumo.navshut') || '{}'); } catch (e) { S.navShut = {}; } } return S.navShut; };
