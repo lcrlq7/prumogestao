@@ -48,7 +48,8 @@ const SOURCES = [
   { name: 'G1 Economia', url: 'https://g1.globo.com/rss/g1/economia/', official: false, defaultSectors: [], generic: true },
   { name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', official: true, defaultSectors: [], generic: true },
   { name: 'Jota', url: 'https://www.jota.info/feed', official: false, defaultSectors: [], generic: true },
-  { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', official: false, defaultSectors: [], generic: true }
+  { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', official: false, defaultSectors: [], generic: true },
+  { name: 'Congresso em Foco', url: 'https://www.congressoemfoco.com.br/feed/', official: false, defaultSectors: [], generic: true }
 ];
 
 type NoticiaConfig = {
