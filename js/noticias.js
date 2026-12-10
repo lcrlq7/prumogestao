@@ -58,6 +58,15 @@
   };
 
   const sectorTag = s => `<span class="chip-dept" style="margin-right:4px">${esc(s)}</span>`;
+  // "08/12/2026 14:30", como no exemplo da especificação — em vez da data ISO crua (dia, hora e
+  // milissegundos tudo junto), que é o que vinha aparecendo
+  const fmtDT = iso => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return esc(iso);
+    const p2 = n => String(n).padStart(2, '0');
+    return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  };
 
   const card = n => {
     const alertOn = isAlertActive(n);
@@ -65,7 +74,7 @@
     return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="padding:14px 16px;margin-bottom:14px;background:var(--surface-2);box-shadow:none;${border}">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         ${alertOn ? `<span class="chip" style="background:var(--crit-soft);color:var(--crit);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px">ALERTA</span>` : ''}
-        <span class="fine">${esc(n.publishedAt || n.collectedAt || '')}</span>
+        <span class="fine">${esc(fmtDT(n.publishedAt || n.collectedAt))}</span>
       </div>
       <div style="font-weight:500;margin-bottom:8px;line-height:1.4">${esc(n.title)}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:8px">
@@ -92,14 +101,14 @@
     const lu = lastUpdate();
     return `${V.pageHead('Painel de Notícias', 'Notícias contábeis e fiscais coletadas automaticamente, de todos os setores.', P.isGlobal(u) ? V.btn('Editar palavras-chave', { act: 'noticiasConfigEdit', icon: 'edit', cls: 'ghost' }) : '')}
       ${warn}
-      ${stale.map(src => `<div class="banner warn" style="padding:8px 12px;font-size:12.5px">${icon('alert')}<div>Fonte ${esc(src.name)} sem atualização${src.lastOk ? ' desde ' + esc(src.lastOk) : ''}</div></div>`).join('')}
+      ${stale.map(src => `<div class="banner warn" style="padding:8px 12px;font-size:12.5px">${icon('alert')}<div>Fonte ${esc(src.name)} sem atualização${src.lastOk ? ' desde ' + esc(fmtDT(src.lastOk)) : ''}</div></div>`).join('')}
       <section class="card"><div class="card-b"><div class="filters">
         <label class="field"><span>Setor</span><select data-set="noticiasv.sector">
           <option value="all" ${s.sector === 'all' ? 'selected' : ''}>Todos os setores</option>
           ${SECTORS.map(x => `<option value="${esc(x)}" ${s.sector === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}
         </select></label>
         <label class="field"><span>Buscar</span><input type="search" value="${esc(s.q)}" data-set="noticiasv.q" data-live placeholder="Palavra no título"></label>
-        <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(lu) : 'Ainda sem coleta.'}</span>
+        <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(fmtDT(lu)) : 'Ainda sem coleta.'}</span>
       </div></div></section>
       <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
       ${shown.length ? shown.map(card).join('') : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
