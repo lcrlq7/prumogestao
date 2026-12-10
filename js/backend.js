@@ -28,18 +28,17 @@
    * O banco continua sendo a barreira final: as regras de acesso (RLS) conferem o token em cada consulta. */
   const API_BASE = String(CFG.supabaseUrl).replace(/\/$/, '');
   // Chave que o supabase-js usa no localStorage para guardar a sessão. Um token preso ou corrompido
-  // nela pode travar getSession()/signInWithPassword() para sempre (sem erro, sem rede) — em vez de
-  // deixar a pessoa olhando pra tela de carregamento, qualquer chamada de autenticação tem um limite
-  // de tempo; se estourar, apaga essa chave (começa do zero) e segue como se não houvesse sessão.
+  // nela pode travar getSession() para sempre (sem erro, sem rede) — em vez de deixar a pessoa
+  // olhando pra tela de carregamento, essa chamada específica tem um limite de tempo generoso (não
+  // cancela a chamada real, só para de esperar por ela); se estourar, só então apaga essa chave.
+  // Importante: nunca apagar a chave durante um login ativo (signIn) — a tentativa real pode só estar
+  // lenta, não travada, e apagar o token por baixo dela já causou gente sendo deslogada à toa.
   const AUTH_STORAGE_KEY = 'sb-' + new URL(CFG.supabaseUrl).hostname.split('.')[0] + '-auth-token';
-  const AUTH_TIMEOUT_MS = 8000;
+  const AUTH_TIMEOUT_MS = 15000;
   function withAuthTimeout(promise) {
     return Promise.race([
       promise,
-      new Promise((_, rej) => setTimeout(() => {
-        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) { }
-        rej(new Error('A verificação de sessão demorou demais. Tente de novo.'));
-      }, AUTH_TIMEOUT_MS))
+      new Promise((_, rej) => setTimeout(() => rej(new Error('A verificação demorou demais. Tente de novo.')), AUTH_TIMEOUT_MS))
     ]);
   }
   let refreshing = null;
@@ -448,7 +447,13 @@
     async restore() {
       let data;
       try { ({ data } = await withAuthTimeout(sb.auth.getSession())); }
-      catch (e) { return null; } // sessão presa: segue para a tela de login em vez de travar
+      catch (e) {
+        // só chega aqui se a verificação não respondeu em 15s: o token guardado pode estar
+        // preso/corrompido. Apaga essa chave (não a chamada em si, que pode seguir rodando sozinha)
+        // pra, na pior das hipóteses, a próxima abertura da página já começar limpa.
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e2) { }
+        return null;
+      }
       session = data.session;
       if (!session) return null;
       return toUser();
