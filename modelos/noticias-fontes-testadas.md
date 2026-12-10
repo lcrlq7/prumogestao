@@ -28,11 +28,15 @@ palavra-chave de setor (igual já era feito com o feed geral do gov.br).
 
 | Fonte | Endereço que funcionou | Observação |
 |---|---|---|
-| G1 Economia | `https://g1.globo.com/rss/g1/economia/` | Feed público de longa data da Globo, sem restrição de uso |
 | Agência Brasil | `https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml` | Agência de notícias oficial (EBC) |
 | Jota | `https://www.jota.info/feed` | Site especializado em direito/tributário — boa cobertura de reforma tributária |
 | Poder360 | `https://www.poder360.com.br/feed/` | Cobertura de política e economia |
 | Congresso em Foco | `https://www.congressoemfoco.com.br/feed/` | Cobertura de Congresso/política — cuidado: o domínio certo é `congressoemfoco.com.br`, sem o `.uol` |
+
+**Removido depois de testar:** G1 Economia (`https://g1.globo.com/rss/g1/economia/`) — feed confirmado e
+sem restrição de uso, mas cobre economia geral (Mega-Sena, juros do Fed nos EUA, demissões de empresas
+privadas...), e produz muito ruído: notícias sem nenhuma relação com o escritório entram só porque o
+resumo menciona de passagem "trabalho" ou "previdência".
 
 Descartado: o feed de busca por palavra-chave do Google Notícias (`news.google.com/rss/search?q=...`)
 funciona, mas o próprio aviso de direitos autorais do feed restringe o uso a "leitor de RSS pessoal,

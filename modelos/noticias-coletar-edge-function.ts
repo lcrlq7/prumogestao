@@ -45,7 +45,8 @@ const SOURCES = [
   { name: 'CFC', url: 'https://cfc.org.br/feed', official: true, defaultSectors: ['Contábil'], generic: false },
   // Imprensa geral (não-oficial): cobrem reforma tributária, mudanças de jornada/escala etc. antes
   // dos órgãos oficiais, mas publicam de tudo — por isso "generic: true" (só entra com palavra-chave).
-  { name: 'G1 Economia', url: 'https://g1.globo.com/rss/g1/economia/', official: false, defaultSectors: [], generic: true },
+  // G1 Economia foi testado e removido: cobre economia geral (Mega-Sena, juros do Fed, demissões
+  // de empresas...) e gera muito ruído via palavras genéricas tipo "trabalho"/"previdencia" no resumo.
   { name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', official: true, defaultSectors: [], generic: true },
   { name: 'Jota', url: 'https://www.jota.info/feed', official: false, defaultSectors: [], generic: true },
   { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', official: false, defaultSectors: [], generic: true },
