@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # cada <script src="js/arquivo.js"> ganha "?v=<commit>": troca o endereço do arquivo a cada
+      # deploy, pra nenhum cache (navegador, proxy da rede, CDN) segurar uma versão antiga por engano
+      - name: Adicionar versão aos arquivos JS (evita cache antigo)
+        run: sed -i -E "s#(<script src=\"js/[^\"]+\.js)\"#\1?v=${GITHUB_SHA::7}\"#g" index.html
       - name: Instalar a CLI da Vercel
         run: npm install --global vercel@latest
       - name: Baixar a configuração do projeto
