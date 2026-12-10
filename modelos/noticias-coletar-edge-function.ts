@@ -72,6 +72,17 @@ function linkId(link: string): string {
   return 'n_' + h.toString(36);
 }
 
+const HTML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+// o RSS manda título/resumo com entidade HTML (ex. "5&#215;2" pro "×" de "escala 5x2"), senão
+// o painel mostra o código cru em vez do caractere
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&([a-z]+);/gi, (m, name) => HTML_ENTITIES[name.toLowerCase()] ?? m);
+}
+
 // extrai <item>...</item> de RSS 2.0 e de RSS 1.0/RDF (o feed da Receita Federal é RDF)
 function parseItems(xml: string): { title: string; link: string; date: string; description: string }[] {
   const items: { title: string; link: string; date: string; description: string }[] = [];
@@ -79,7 +90,7 @@ function parseItems(xml: string): { title: string; link: string; date: string; d
   for (const block of blocks) {
     const pick = (tag: string) => {
       const m = block.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
-      return m ? m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, '$1').trim() : '';
+      return m ? decodeEntities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, '$1').trim()) : '';
     };
     const title = pick('title');
     const link = pick('link') || (block.match(/rdf:about="([^"]+)"/) || [])[1] || '';
