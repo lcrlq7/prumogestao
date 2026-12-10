@@ -37,7 +37,9 @@ const SOURCES = [
   // confirmados testando "https://www.gov.br/<pasta-raiz-do-site>/RSS" (o padrão só funciona na raiz
   // do site, não em subpastas como "/pt-br/noticias/RSS" — essas devolvem 404)
   { name: 'eSocial', url: 'https://www.gov.br/esocial/RSS', official: true, defaultSectors: ['DP'], generic: false },
-  { name: 'Ministério do Trabalho', url: 'https://www.gov.br/trabalho-e-emprego/RSS', official: true, defaultSectors: ['DP'], generic: false },
+  // o Ministério publica muita coisa fora do nosso radar (seminário, evento cultural...) —
+  // por isso "generic: true" aqui, diferente do eSocial (que é só sobre o próprio eSocial)
+  { name: 'Ministério do Trabalho', url: 'https://www.gov.br/trabalho-e-emprego/RSS', official: true, defaultSectors: [], generic: true },
   { name: 'PGFN', url: 'https://www.gov.br/pgfn/RSS', official: true, defaultSectors: ['Fiscal', 'BPO'], generic: false },
   { name: 'NFS-e Nacional', url: 'https://www.gov.br/nfse/RSS', official: true, defaultSectors: ['Fiscal'], generic: false },
   // CFC roda em WordPress: confirmado por "/feed" (RSS 2.0 padrão). O site chegou a recusar

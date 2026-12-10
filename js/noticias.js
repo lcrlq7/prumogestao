@@ -17,7 +17,7 @@
   P.PAGES.noticias = ['admin', 'office', 'manager', 'employee'];
 
   const DEFAULT_SECTOR_KEYWORDS = {
-    'DP': ['esocial', 'fgts', 'dctfweb', 'folha de pagamento', 'salario', 'ferias do trabalhador', '13o salario', 'clt', 'inss', 'rescisao', 'det', 'mercado de trabalho', 'reforma trabalhista', 'previdencia social', 'escala 6x1', 'escala 5x2', 'jornada de trabalho', 'folga remunerada'],
+    'DP': ['esocial', 'fgts', 'dctfweb', 'folha de pagamento', 'salario', 'ferias do trabalhador', '13o salario', 'clt', 'inss', 'rescisao', 'det', 'mercado de trabalho', 'reforma trabalhista', 'previdencia social', 'escala 6x1', 'escala 5x2', 'jornada de trabalho', 'folga remunerada', 'abono salarial', 'pis/pasep'],
     'Fiscal': ['icms', 'iss', 'nf-e', 'nfs-e', 'nfc-e', 'simples nacional', 'cbs', 'ibs', 'reforma tributaria', 'sped', 'efd', 'nota tecnica', 'pis', 'cofins', 'irpj', 'csll', 'dctf'],
     'Contábil': ['cfc', 'nbc', 'cpc', 'ecd', 'ecf', 'balanco patrimonial', 'demonstracoes contabeis', 'auditoria contabil', 'auditoria independente'],
     'Legalização': ['jucerja', 'drei', 'cnpj', 'redesim', 'alvara', 'licenca de funcionamento', 'alvara sanitario', 'cnae', 'contrato social'],
