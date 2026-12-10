@@ -27,6 +27,21 @@
    * 3) a cada 5 minutos (e ao voltar para a aba) o servidor confirma que a sessão continua valendo (conta apagada ou bloqueada sai na hora).
    * O banco continua sendo a barreira final: as regras de acesso (RLS) conferem o token em cada consulta. */
   const API_BASE = String(CFG.supabaseUrl).replace(/\/$/, '');
+  // Chave que o supabase-js usa no localStorage para guardar a sessão. Um token preso ou corrompido
+  // nela pode travar getSession()/signInWithPassword() para sempre (sem erro, sem rede) — em vez de
+  // deixar a pessoa olhando pra tela de carregamento, qualquer chamada de autenticação tem um limite
+  // de tempo; se estourar, apaga essa chave (começa do zero) e segue como se não houvesse sessão.
+  const AUTH_STORAGE_KEY = 'sb-' + new URL(CFG.supabaseUrl).hostname.split('.')[0] + '-auth-token';
+  const AUTH_TIMEOUT_MS = 8000;
+  function withAuthTimeout(promise) {
+    return Promise.race([
+      promise,
+      new Promise((_, rej) => setTimeout(() => {
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) { }
+        rej(new Error('A verificação de sessão demorou demais. Tente de novo.'));
+      }, AUTH_TIMEOUT_MS))
+    ]);
+  }
   let refreshing = null;
   function renewOrLeave() {
     if (!refreshing) refreshing = (async () => {
@@ -424,14 +439,16 @@
     flushNow() { clearTimeout(timer); timer = null; return runSave(); },
     async signIn(email, password) {
       const captchaToken = capToken();
-      const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } }).finally(capReset);
+      const { data, error } = await withAuthTimeout(sb.auth.signInWithPassword({ email, password, options: { captchaToken } }).finally(capReset));
       if (error && /captcha/i.test(error.message)) throw new Error(CAP_ERR);
       if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-mail ou senha inválidos. Confira os dados e tente de novo.' : /Email not confirmed/i.test(error.message) ? 'Confirme o seu e-mail pelo link que você recebeu.' : error.message);
       session = data.session;
       return toUser();
     },
     async restore() {
-      const { data } = await sb.auth.getSession();
+      let data;
+      try { ({ data } = await withAuthTimeout(sb.auth.getSession())); }
+      catch (e) { return null; } // sessão presa: segue para a tela de login em vez de travar
       session = data.session;
       if (!session) return null;
       return toUser();
