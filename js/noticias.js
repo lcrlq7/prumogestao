@@ -61,13 +61,14 @@
 
   const card = n => {
     const alertOn = isAlertActive(n);
-    return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="padding:12px 14px;margin-bottom:10px;${alertOn ? 'border-left:3px solid var(--crit)' : ''}">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+    const border = alertOn ? 'border:1px solid var(--crit);border-left:4px solid var(--crit)' : 'border:1px solid var(--line-2)';
+    return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="padding:14px 16px;margin-bottom:14px;background:var(--surface-2);box-shadow:none;${border}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         ${alertOn ? `<span class="chip" style="background:var(--crit-soft);color:var(--crit);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px">ALERTA</span>` : ''}
         <span class="fine">${esc(n.publishedAt || n.collectedAt || '')}</span>
       </div>
-      <div style="font-weight:500;margin-bottom:6px;line-height:1.4">${esc(n.title)}</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div style="font-weight:500;margin-bottom:8px;line-height:1.4">${esc(n.title)}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:8px">
         <div>${(n.sectors || []).map(sectorTag).join('')}</div>
         <div class="fine">${esc(n.source)}${n.official ? ' (oficial)' : ''} · <a href="${esc(n.link)}" target="_blank" rel="noopener">Abrir na fonte</a></div>
       </div>
