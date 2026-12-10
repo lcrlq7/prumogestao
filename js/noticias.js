@@ -68,18 +68,20 @@
     return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   };
 
+  // cartão quadrado em grid (tipo feed), em vez de linha cheia — fica mais fácil "escanear"
+  // várias notícias de uma vez, no estilo que o usuário escolheu entre as opções testadas
   const card = n => {
     const alertOn = isAlertActive(n);
-    const border = alertOn ? 'border:1px solid var(--crit);border-left:4px solid var(--crit)' : 'border:1px solid var(--line-2)';
-    return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="padding:14px 16px;margin-bottom:14px;background:var(--surface-2);box-shadow:none;${border}">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        ${alertOn ? `<span class="chip" style="background:var(--crit-soft);color:var(--crit);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px">ALERTA</span>` : ''}
-        <span class="fine">${esc(fmtDT(n.publishedAt || n.collectedAt))}</span>
+    const border = alertOn ? 'border:1px solid var(--crit)' : 'border:1px solid var(--line-2)';
+    return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="aspect-ratio:1;padding:12px;display:flex;flex-direction:column;justify-content:space-between;background:var(--surface-2);box-shadow:none;overflow:hidden;${border}">
+      <div style="overflow:hidden">
+        ${alertOn ? `<span class="chip" style="background:var(--crit-soft);color:var(--crit);font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px">ALERTA</span>` : ''}
+        <div style="font-weight:500;line-height:1.3;font-size:13px;margin-top:${alertOn ? '8px' : '0'}">${esc(n.title)}</div>
       </div>
-      <div style="font-weight:500;margin-bottom:8px;line-height:1.4">${esc(n.title)}</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:8px">
-        <div>${(n.sectors || []).map(sectorTag).join('')}</div>
-        <div class="fine">${esc(n.source)}${n.official ? ' (oficial)' : ''} · <a href="${esc(n.link)}" target="_blank" rel="noopener">Abrir na fonte</a></div>
+      <div>
+        <div style="margin-bottom:6px">${(n.sectors || []).map(sectorTag).join('')}</div>
+        <div class="fine" style="font-size:11px">${esc(n.source)}${n.official ? ' (oficial)' : ''}<br>${esc(fmtDT(n.publishedAt || n.collectedAt))}</div>
+        <div class="fine" style="font-size:11px"><a href="${esc(n.link)}" target="_blank" rel="noopener">Abrir na fonte</a></div>
       </div>
     </div>`;
   };
@@ -111,7 +113,7 @@
         <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(fmtDT(lu)) : 'Ainda sem coleta.'}</span>
       </div></div></section>
       <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
-      ${shown.length ? shown.map(card).join('') : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
+      ${shown.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">${shown.map(card).join('')}</div>` : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
   };
 
   /* ---------- Ações ---------- */
