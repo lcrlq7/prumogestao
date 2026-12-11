@@ -1924,3 +1924,4 @@ body.masc-shake #app{animation:mascShake 2.6s cubic-bezier(.36,.07,.19,.97) both
 .nw-acts .nw-open{margin-left:auto}
 .nw-acts .ibtn.on{color:var(--plumb)}
 .nw-acts .nw-open{color:var(--accent)}
+.mv-sec{font:600 11px/1 var(--f-display);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}

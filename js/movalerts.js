@@ -4,7 +4,8 @@
  * Qualquer gestor ou diretor avisa que uma empresa está com movimento (precisa de atenção);
  * o aviso fica visível para todo mundo (não é de um departamento só). Não é uma tarefa que uma
  * pessoa só resolve para todo mundo: cada gestor, gerente do escritório e diretor precisa marcar
- * "ciente" individualmente. Funcionários só acompanham (sem ação).
+ * "ciente" individualmente. Funcionários marcam "visto" (informativo, não trava o aviso); só a gestão
+ * vê quem está ciente e quem viu (gestor vê a equipe do próprio departamento; gerência e diretoria, todos).
  */
 'use strict';
 (function (P) {
@@ -21,11 +22,16 @@
   const mustAck = u => !!u && u.active !== false && !u.hidden && (u.role === 'admin' || u.role === 'office' || u.role === 'manager');
   const ackRequired = () => db().users.filter(mustAck);
   const ackedBy = (m, userId) => (m.cientes || []).find(c => c.userId === userId);
+  const isStaff = u => !!u && u.role === 'employee';
+  const seenBy = (m, userId) => (m.vistos || []).find(c => c.userId === userId);
+  // quem viu, do ponto de vista de quem está olhando: gestor vê só o próprio departamento
+  const seenFor = (m, u) => (m.vistos || []).map(v => ({ v, x: P.user(v.userId) })).filter(o => o.x && (P.isGlobal(u) || o.x.deptId === u.deptId));
   const allAcked = m => { const req = ackRequired(); return req.length > 0 && req.every(ru => ackedBy(m, ru.id)); };
 
   P.movAlert = {
     badge: () => {
       const u = U();
+      if (isStaff(u)) return list().filter(m => !seenBy(m, u.id)).length;
       if (!mustAck(u)) return 0;
       return list().filter(m => !ackedBy(m, u.id)).length;
     }
@@ -47,20 +53,22 @@
     const row = m => {
       const mine = ackedBy(m, u.id);
       const n = (m.cientes || []).length;
+      const vi = seenBy(m, u.id);
       const action = mustAck(u)
         ? (mine ? `<span class="fine" style="color:var(--good)">${icon('check')} Você já está ciente</span>` : V.btn('Marcar ciente', { act: 'movAck', cls: 'sm ok', icon: 'check', attrs: `data-id="${m.id}"` }))
-        : '';
+        : isStaff(u) ? (vi ? `<span class="fine" style="color:var(--good)">${icon('check')} Visto por você</span>` : V.btn('Marcar como visto', { act: 'movSeen', cls: 'sm primary', icon: 'eye', attrs: `data-id="${m.id}"` })) : '';
+      const gest = !isStaff(u);
       return `<tr><td><b>${esc(m.client)}</b></td><td>${esc(m.text)}</td><td>${esc(P.actorName(m.by))}</td><td class="nowrap">${esc(m.at)}</td>
-        <td class="nowrap">${n}/${req.length} ciente${req.length === 1 ? '' : 's'}</td>
-        <td class="actions-col"><div class="row-actions">${action}${V.btn('Ver', { act: 'movDetails', cls: 'sm ghost', icon: 'eye', attrs: `data-id="${m.id}"` })}</div></td></tr>`;
+        ${gest ? `<td class="nowrap">${n}/${req.length} ciente${req.length === 1 ? '' : 's'}</td><td class="nowrap">${seenFor(m, u).length} viu${seenFor(m, u).length === 1 ? '' : 'ram'}</td>` : ''}
+        <td class="actions-col"><div class="row-actions">${action}${gest ? V.btn('Ver', { act: 'movDetails', cls: 'sm ghost', icon: 'eye', attrs: `data-id="${m.id}"` }) : ''}</div></td></tr>`;
     };
-    return `${V.pageHead('Avisos de movimento', 'Empresas com movimento que precisam de atenção de todo mundo — gestores, gerente e diretoria precisam marcar ciente; qualquer um acompanha.', canCreate(u) ? V.btn('Novo aviso', { act: 'movCreate', icon: 'plus', cls: 'primary' }) : '')}
+    return `${V.pageHead('Avisos de movimento', isStaff(u) ? 'Empresas com movimento que precisam de atenção. Marque como visto quando ler o aviso.' : 'Empresas com movimento que precisam de atenção de todo mundo — gestores, gerente e diretoria marcam ciente; a equipe marca visto.', canCreate(u) ? V.btn('Novo aviso', { act: 'movCreate', icon: 'plus', cls: 'primary' }) : '')}
       ${warn}
       <section class="card"><div class="card-b"><div class="filters">
         <label class="field"><span>Buscar</span><input type="search" value="${esc(s.q)}" data-set="movv.q" data-live placeholder="Empresa ou mensagem"></label>
       </div></div></section>
       <div class="toolbar">${V.tabs([['pendentes', 'Pendentes', pendentes.length], ['cientes', 'Todos cientes', cientes.length]], s.tab, 'movv.tab')}</div>
-      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Avisado por</th><th>Quando</th><th>Ciente</th><th class="actions-col"></th></tr></thead><tbody>
+      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Avisado por</th><th>Quando</th>${isStaff(u) ? '' : '<th>Ciente</th><th>Equipe viu</th>'}<th class="actions-col"></th></tr></thead><tbody>
         ${shown.map(row).join('')}
       </tbody></table></div>` : V.empty(s.tab === 'cientes' ? 'Nenhum aviso com todo mundo ciente ainda.' : 'Nenhuma empresa com aviso de movimento no momento.', 'alert'), { cls: 'flush' })}`;
   };
@@ -98,14 +106,26 @@
     P.audit(u, 'Aviso de movimento: ciente', m.id, m.client);
     P.store.save(); P.toast('Marcado como ciente.'); P.render();
   };
+  A.movSeen = el => {
+    const u = U(), m = list().find(x => x.id === el.dataset.id);
+    if (!m || !isStaff(u) || seenBy(m, u.id)) return;
+    (m.vistos = m.vistos || []).push({ userId: u.id, at: D.stamp() });
+    (m.history = m.history || []).push({ at: D.stamp(), by: u.id, action: 'Visto' });
+    P.store.save(); P.toast('Marcado como visto.'); P.render();
+  };
   A.movDetails = el => {
-    const m = list().find(x => x.id === el.dataset.id);
-    if (!m) return;
+    const u = U(), m = list().find(x => x.id === el.dataset.id);
+    if (!m || isStaff(u)) return;
     const req = ackRequired().slice().sort((a, b) => a.name.localeCompare(b.name));
     const rows = req.map(ru => {
       const c = ackedBy(m, ru.id);
       return `<li>${icon(c ? 'check' : 'clock')}<div><b>${esc(ru.name)}</b>${c ? `<br><small class="muted">Ciente em ${esc(c.at)}</small>` : '<br><small class="muted">Pendente</small>'}</div></li>`;
     }).join('');
-    P.ui.modal({ title: 'Quem está ciente · ' + m.client, body: `<p class="fine">${esc(m.text)}</p><ul class="wr-list">${rows || '<li class="muted">Nenhum gestor, gerente ou diretor cadastrado.</li>'}</ul>` });
+    const seen = seenFor(m, u).sort((a, b) => a.x.name.localeCompare(b.x.name));
+    const seenRows = seen.map(o => `<li>${icon('eye')}<div><b>${esc(o.x.name)}</b>${P.dept(o.x.deptId) ? ' · ' + esc(P.dept(o.x.deptId).name) : ''}<br><small class="muted">Viu em ${esc(o.v.at)}</small></div></li>`).join('');
+    const ack = req.filter(ru => ackedBy(m, ru.id)).length;
+    P.ui.modal({ title: 'Quem está ciente · ' + m.client, body: `<p class="fine">${esc(m.text)}</p>
+      <h4 class="mv-sec">Gestão · ${ack} de ${req.length} ciente${req.length === 1 ? '' : 's'}</h4><ul class="wr-list">${rows || '<li class="muted">Nenhum gestor, gerente ou diretor cadastrado.</li>'}</ul>
+      <h4 class="mv-sec">Equipe · ${seen.length} ${seen.length === 1 ? 'viu' : 'viram'}${P.isGlobal(u) ? '' : ' (seu departamento)'}</h4><ul class="wr-list">${seenRows || '<li class="muted">Ninguém da equipe marcou visto ainda.</li>'}</ul>` });
   };
 })(window.P);
