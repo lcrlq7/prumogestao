@@ -68,25 +68,31 @@
     return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   };
 
-  // cartão com faixa colorida no topo (setor + data), bem diferente visualmente dos estilos
-  // anteriores, pra deixar óbvio na hora se a tela atualizou ou não
+  // favoritas e arquivadas à mão: preferência de cada pessoa, guardada neste navegador
+  const prefKey = k => 'prumo.noticias.' + k + '.' + ((U() || {}).id || '');
+  const prefGet = k => { try { return JSON.parse(P.ui.ls.get(prefKey(k)) || '[]'); } catch (e) { return []; } };
+  const prefToggle = (k, id) => { const a = prefGet(k), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); P.ui.ls.set(prefKey(k), JSON.stringify(a)); return i < 0; };
+  const nid = n => String(n.id || n.link || n.title);
+  const whenTxt = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return esc(iso); const t = new Date(), y = new Date(t); y.setDate(t.getDate() - 1); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return d.toDateString() === t.toDateString() ? 'hoje, ' + hh : d.toDateString() === y.toDateString() ? 'ontem, ' + hh : fmtDT(iso); };
+
+  // cartão no visual do Prumo: sem cores de setor; só o alerta ganha a faixa vermelha à esquerda
   const card = n => {
-    const alertOn = isAlertActive(n);
-    const bandBg = alertOn ? 'var(--crit-soft)' : 'var(--accent-soft)';
-    const bandFg = alertOn ? 'var(--crit)' : 'var(--accent)';
-    return `<div class="card news-card ${alertOn ? 'alert' : ''}" style="padding:0;margin-bottom:14px;background:var(--surface-2);box-shadow:none;border:1px solid var(--line-2);overflow:hidden">
-      <div style="background:${bandBg};color:${bandFg};padding:6px 14px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600">
-        <span>${alertOn ? 'ALERTA · ' : ''}${(n.sectors || []).map(esc).join(' · ') || 'Geral'}</span>
-        <span>${esc(fmtDT(n.publishedAt || n.collectedAt))}</span>
+    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = prefGet('arq').includes(nid(n));
+    const resumo = n.summary || n.resumo || n.description || '';
+    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt)].filter(Boolean).join(' · ');
+    return `<article class="nw-card${alertOn ? ' alert' : ''}">
+      <div class="nw-body">
+        <div class="nw-meta">${meta}</div>
+        <div class="nw-title">${esc(n.title)}</div>
+        ${resumo ? `<p class="nw-sum">${esc(resumo)}</p>` : ''}
       </div>
-      <div style="padding:14px 16px">
-        <div style="font-weight:500;margin-bottom:10px;line-height:1.4;font-size:15px">${esc(n.title)}</div>
-        <div class="fine" style="display:flex;align-items:center;justify-content:space-between">
-          <span>${esc(n.source)}${n.official ? ' (oficial)' : ''}</span>
-          <a href="${esc(n.link)}" target="_blank" rel="noopener">Abrir na fonte</a>
-        </div>
+      <div class="nw-acts">
+        ${V.ibtn('star', fav ? 'Tirar das favoritas' : 'Favoritar', { act: 'noticiaFav', cls: fav ? 'on' : '', attrs: `data-id="${id}" aria-pressed="${fav}"` })}
+        ${V.ibtn('send', 'Enviar no chat', { act: 'noticiaShare', attrs: `data-id="${id}"` })}
+        ${V.ibtn('archive', arq ? 'Desarquivar' : 'Arquivar', { act: 'noticiaArq', cls: arq ? 'on' : '', attrs: `data-id="${id}"` })}
+        <a class="ibtn nw-open" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir na fonte" title="Abrir na fonte">${icon('external')}</a>
       </div>
-    </div>`;
+    </article>`;
   };
 
   V.noticias = u => {
@@ -94,9 +100,11 @@
     const all = list().slice();
     const notArchived = all.filter(n => !isArchived(n));
     const bySector = s.sector === 'all' ? notArchived : notArchived.filter(n => (n.sectors || []).includes(s.sector));
-    const filt = bySector.filter(n => !q || norm(n.title).includes(q));
-    const archived = all.filter(isArchived);
-    const shown = (s.tab === 'arquivadas' ? archived : filt).slice().sort((a, b) => {
+    const arqSet = prefGet('arq'), favSet = prefGet('fav');
+    const filt = bySector.filter(n => (!q || norm(n.title).includes(q)) && !arqSet.includes(nid(n)));
+    const archived = all.filter(n => isArchived(n) || arqSet.includes(nid(n)));
+    const favs = all.filter(n => favSet.includes(nid(n)));
+    const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort((a, b) => {
       const aa = isAlertActive(a), bb = isAlertActive(b);
       if (aa !== bb) return aa ? -1 : 1;
       return (b.publishedAt || b.collectedAt || '') < (a.publishedAt || a.collectedAt || '') ? -1 : 1;
@@ -115,11 +123,31 @@
         <label class="field"><span>Buscar</span><input type="search" value="${esc(s.q)}" data-set="noticiasv.q" data-live placeholder="Palavra no título"></label>
         <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(fmtDT(lu)) : 'Ainda sem coleta.'}</span>
       </div></div></section>
-      <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
-      ${shown.length ? shown.map(card).join('') : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
+      <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['favoritas', 'Favoritas', favs.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
+      ${shown.length ? '<div class="nw-list">' + shown.map(card).join('') + '</div>' : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
   };
 
   /* ---------- Ações ---------- */
+  const byId = id => list().find(n => nid(n) === id);
+  A.noticiaFav = el => { const on = prefToggle('fav', el.dataset.id); P.toast(on ? 'Notícia nas favoritas.' : 'Notícia tirada das favoritas.'); P.render(); };
+  A.noticiaArq = el => { const on = prefToggle('arq', el.dataset.id); P.toast(on ? 'Notícia arquivada.' : 'Notícia de volta às ativas.'); P.render(); };
+  A.noticiaShare = el => {
+    const u = U(), n = byId(el.dataset.id); if (!n) return;
+    const people = (P.chat && P.chat.contacts ? P.chat.contacts(u) : []).slice().sort((x, y) => x.name.localeCompare(y.name));
+    if (!people.length) return P.toast('Nenhum colega disponível no chat.', 'err');
+    P.ui.modal({
+      title: 'Enviar notícia no chat', submit: 'Enviar',
+      body: `<p class="prose"><b>${esc(n.title)}</b></p>
+        <label class="field"><span>Para</span><select id="nw-to">${people.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>Mensagem (opcional)</span><input id="nw-msg" maxlength="300" placeholder="Olha essa notícia"></label>`,
+      onSubmit: m => {
+        const to = $('#nw-to', m).value, msg = $('#nw-msg', m).value.trim();
+        P.chat.send(u, 'dm:' + [u.id, to].sort().join('|'), (msg ? msg + '\n\n' : '') + '📰 ' + n.title + '\n' + n.link);
+        P.toast('Notícia enviada para ' + P.firstName((P.user(to) || { name: '' }).name) + '.');
+      }
+    });
+  };
+
   A.noticiasConfigEdit = () => {
     const u = U();
     if (!P.isGlobal(u)) return P.toast('Só a diretoria e a gerência podem editar as palavras-chave.', 'err');
