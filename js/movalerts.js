@@ -18,7 +18,7 @@
   P.PAGES.movalerts = ['admin', 'office', 'manager', 'employee'];
 
   const canCreate = u => u.role === 'admin' || u.role === 'manager';
-  const mustAck = u => !!u && u.active !== false && (u.role === 'admin' || u.role === 'office' || u.role === 'manager');
+  const mustAck = u => !!u && u.active !== false && !u.hidden && (u.role === 'admin' || u.role === 'office' || u.role === 'manager');
   const ackRequired = () => db().users.filter(mustAck);
   const ackedBy = (m, userId) => (m.cientes || []).find(c => c.userId === userId);
   const allAcked = m => { const req = ackRequired(); return req.length > 0 && req.every(ru => ackedBy(m, ru.id)); };
