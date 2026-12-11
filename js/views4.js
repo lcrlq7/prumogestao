@@ -8,7 +8,7 @@
   V.regime = r => P.REGIMES[r]
     ? `<span class="reg"><i class="sw ${REG_CLS[r] || 's1'}"></i>${esc(P.REGIMES[r].label)}</span>`
     : '<span class="reg muted"><i class="sw sw-empty"></i>Não informado</span>';
-  const incomplete = c => !P.REGIMES[c.regime] || !c.cnpj;
+  const incomplete = c => !P.REGIMES[c.regime] || (c.personType === 'pf' ? !c.cpf : !c.cnpj);
   // regime cadastrado diferente do que a Receita Federal diz hoje (ECF, opção pelo Simples/MEI etc.)
   const divergentRegime = c => { const s = c.receita && c.receita.suggestion; return !!(s && s.regime && P.REGIMES[c.regime] && s.regime !== c.regime); };
 
@@ -25,7 +25,7 @@
     // os filtros viram uma função: a lista usa todos; os números por regime usam todos menos o regime
     const pipeline = skipReg => {
     let list = all;
-    if (f.q) { const q = f.q.toLowerCase(), qd = P.cnpj.digits(f.q); list = list.filter(c => c.name.toLowerCase().includes(q) || (c.code || '').toLowerCase() === q || (c.tradeName || '').toLowerCase().includes(q) || (qd.length >= 3 && P.cnpj.digits(c.cnpj).includes(qd))); }
+    if (f.q) { const q = f.q.toLowerCase(), qd = P.cnpj.digits(f.q); list = list.filter(c => c.name.toLowerCase().includes(q) || (c.code || '').toLowerCase() === q || (c.tradeName || '').toLowerCase().includes(q) || (qd.length >= 3 && (P.cnpj.digits(c.cnpj).includes(qd) || P.cpf.digits(c.cpf).includes(qd)))); }
     // Busca por código: o código exato aparece primeiro, depois os que começam com o que foi digitado
     if (f.code) {
       const k = String(f.code).trim().toLowerCase();
@@ -88,7 +88,7 @@
       ${matrix}
       <section class="card"><div class="card-b"><div class="filters">
         <label class="field"><span>Código</span><input type="search" id="cp-code" value="${esc(f.code || '')}" data-set="comp.code" data-live placeholder="Ex.: 120" inputmode="search" data-st="max-width:140px"></label>
-        <label class="field"><span>Buscar</span><input type="search" id="cp-q" value="${esc(f.q)}" data-set="comp.q" data-live placeholder="Razão social ou CNPJ"></label>
+        <label class="field"><span>Buscar</span><input type="search" id="cp-q" value="${esc(f.q)}" data-set="comp.q" data-live placeholder="Nome, razão social, CPF ou CNPJ"></label>
         <label class="field ${f.regime ? 'on' : ''}"><span>Regime tributário</span><span class="sel-ic">${icon('scale', 'sel-ic-i')}<select id="cp-reg" data-set="comp.regime"><option value="">Todos</option>${regFilters.map(([k, l]) => `<option value="${k}" ${f.regime === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span></label>
         <label class="field ${f.city ? 'on' : ''}"><span>Município</span><span class="sel-ic">${icon('building', 'sel-ic-i')}<select id="cp-city" data-set="comp.city"><option value="">Todos</option>${[...new Set(all.map(P.cityOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(x => `<option value="${esc(x)}" ${f.city === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="nao" ${f.city === 'nao' ? 'selected' : ''}>Não informado</option></select></span></label>
         <label class="field ${f.dept ? 'on' : ''}"><span>Departamento</span><span class="sel-ic">${icon('briefcase', 'sel-ic-i')}<select id="cp-dept" data-set="comp.dept"><option value="">Todos</option>${depts.map(d => `<option value="${d.id}" ${f.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></span></label>
@@ -106,13 +106,13 @@
         </div>
       </div>` : ''}
       ${V.card('', list.length ? `<div class="table-wrap"><table class="tbl">
-        <thead><tr>${canBulk ? `<th class="w-check"><input type="checkbox" data-act="compSelAll" ${allVisibleSel ? 'checked' : ''} aria-label="Selecionar as empresas desta página" title="Selecionar as ${shown.length} empresas desta página"></th>` : ''}<th>Código</th><th>Empresa</th><th>Município</th><th>CNPJ</th><th>Regime tributário</th><th>Departamentos e responsáveis</th><th>Situação</th><th class="actions-col"></th></tr></thead>
+        <thead><tr>${canBulk ? `<th class="w-check"><input type="checkbox" data-act="compSelAll" ${allVisibleSel ? 'checked' : ''} aria-label="Selecionar as empresas desta página" title="Selecionar as ${shown.length} empresas desta página"></th>` : ''}<th>Código</th><th>Empresa</th><th>Município</th><th>CPF/CNPJ</th><th>Regime tributário</th><th>Departamentos e responsáveis</th><th>Situação</th><th class="actions-col"></th></tr></thead>
         <tbody>${shown.map(c => `<tr class="${c.active ? '' : 'inactive'} ${sel.has(c.id) ? 'row-sel' : ''}">
           ${canBulk ? `<td class="w-check"><input type="checkbox" data-act="compSel" data-id="${c.id}" ${sel.has(c.id) ? 'checked' : ''} aria-label="Selecionar ${esc(c.name)}"></td>` : ''}
           <td class="mono nowrap">${c.code ? esc(c.code) : '<span class="muted">—</span>'}</td>
           <td><b>${esc(c.name)}</b>${P.delinq ? P.delinq.chip(c.name) : ''}${c.tradeName && c.tradeName !== c.name ? `<small class="obs">${esc(c.tradeName)}</small>` : ''}${c.receita && c.receita.cnaeMain ? `<small class="cnae" title="${esc(c.receita.cnaeMain.desc)}">CNAE ${esc(c.receita.cnaeMain.code)} · ${esc(c.receita.cnaeMain.desc)}</small>` : ''}</td>
           <td class="nowrap">${P.cityOf(c) ? `<span class="city-chip" title="Município da empresa">${icon('building')}${esc(P.cityOf(c))}</span>` : '<span class="muted" title="Informe o município ao editar a empresa ou use Atualizar pela Receita">Não informado</span>'}</td>
-          <td class="mono nowrap">${c.cnpj ? esc(c.cnpj) : '<span class="muted">—</span>'}</td>
+          <td class="mono nowrap">${c.cnpj || c.cpf ? esc(c.cnpj || c.cpf) : '<span class="muted">—</span>'}</td>
           <td>${V.regime(c.regime)}${c.history && c.history.length ? ` <small class="muted" title="Regime alterado">(antes: ${esc(P.REGIMES[c.history[0].from].short)})</small>` : ''}${(() => { const s = c.receita && c.receita.suggestion; return s && s.regime && P.REGIMES[c.regime] && s.regime !== c.regime ? `<small class="cnae t-warn">${icon('alert')}Receita indica ${esc(P.REGIMES[s.regime].label)}${canEdit ? ` · ${V.btn('Trocar', { act: 'applyRegimeSuggestion', cls: 'sm ghost', attrs: `data-id="${c.id}"` })}` : ''}<br><span class="muted">${esc(s.source)}</span></small>`
             : c.receita && !P.REGIMES[c.regime] && !P.receita.hasRegimeSource(c.receita) ? `<small class="cnae" title="Será buscado de novo em Atualizar pela Receita">${icon('clock')}Regime pendente na Receita</small>` : ''; })()}</td>
           <td><div class="dept-own">${deptsOf(c).map(d => {
@@ -125,23 +125,27 @@
         </tr>`).join('')}</tbody></table></div>${pages > 1 ? `<div class="pager"><span>Página ${page} de ${pages}</span>${V.btn('Anterior', { act: 'compPage', cls: 'sm ghost', icon: 'left', attrs: `data-d="-1" ${page <= 1 ? 'disabled' : ''}` })}${V.btn('Próxima', { act: 'compPage', cls: 'sm ghost', icon: 'right', attrs: `data-d="1" ${page >= pages ? 'disabled' : ''}` })}</div>` : ''}` : V.empty('Nenhuma empresa encontrada com esses filtros.'), { cls: 'flush', sub: (list.length ? 'Mostrando ' + ((page - 1) * size + 1) + '–' + ((page - 1) * size + shown.length) + ' de ' + list.length : '0') + (list.length !== all.length ? ' filtradas (' + all.length + ' no total)' : ' empresas') })}`;
   };
 
-  V.companyForm = c => {
+  V.companyForm = (c, personType) => {
+    const pf = personType === 'pf';
     const depts = P.store.db.departments.filter(d => d.active !== false);
-    return `<div class="fgrid">
+    return `<label class="field check span3"><input type="checkbox" id="co-pf" data-act="toggleCompanyType" ${pf ? 'checked' : ''}><span>Cadastrar como pessoa física <small>(sem CNPJ — ex.: cobrança/parcelamento de alguém, não de uma empresa)</small></span></label>
+    <div class="fgrid">
       <label class="field"><span>Código</span><input type="text" id="co-code" value="${esc(c.code || '')}" placeholder="Ex.: 0001" maxlength="20"></label>
-      <label class="field span2"><span>Razão social</span><input type="text" id="co-name" value="${esc(c.name || '')}" placeholder="Ex.: Padaria Pão Dourado Ltda"></label>
-      <div class="field"><span>CNPJ <small>(consulta a Receita ao completar)</small></span><div class="input-btn"><input type="text" id="co-cnpj" value="${esc(c.cnpj || '')}" placeholder="00.000.000/0000-00" inputmode="numeric" maxlength="18" data-mask="cnpj" data-lookup aria-label="CNPJ"><button type="button" class="btn sm" data-act="lookupCnpj" title="Consultar dados públicos na Receita">${icon('search')}<span>Receita</span></button></div></div>
-      <label class="field span2"><span>Nome fantasia</span><input type="text" id="co-trade" value="${esc(c.tradeName && c.tradeName !== c.name ? c.tradeName : '')}"></label>
+      <label class="field span2"><span>${pf ? 'Nome' : 'Razão social'}</span><input type="text" id="co-name" value="${esc(c.name || '')}" placeholder="${pf ? 'Ex.: Maria da Silva' : 'Ex.: Padaria Pão Dourado Ltda'}"></label>
+      ${pf
+        ? `<div class="field"><span>CPF</span><input type="text" id="co-cpf" value="${esc(c.cpf || '')}" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" data-mask="cpf" aria-label="CPF"></div>`
+        : `<div class="field"><span>CNPJ <small>(consulta a Receita ao completar)</small></span><div class="input-btn"><input type="text" id="co-cnpj" value="${esc(c.cnpj || '')}" placeholder="00.000.000/0000-00" inputmode="numeric" maxlength="18" data-mask="cnpj" data-lookup aria-label="CNPJ"><button type="button" class="btn sm" data-act="lookupCnpj" title="Consultar dados públicos na Receita">${icon('search')}<span>Receita</span></button></div></div>`}
+      ${pf ? '' : `<label class="field span2"><span>Nome fantasia</span><input type="text" id="co-trade" value="${esc(c.tradeName && c.tradeName !== c.name ? c.tradeName : '')}"></label>`}
       <label class="field span2"><span>Município</span><input type="text" id="co-city" value="${esc(c.city || (c.receita && c.receita.city ? P.cityOf({ receita: { city: c.receita.city } }) : ''))}" placeholder="Ex.: Rio de Janeiro" maxlength="60"></label>
       <label class="field"><span>UF</span><input type="text" id="co-uf" value="${esc(c.uf || (c.receita && c.receita.uf) || '')}" placeholder="RJ" maxlength="2" data-st="text-transform:uppercase"></label>
       <label class="field"><span>Cliente desde</span><input type="date" id="co-since" value="${c.since || D.iso(P.today())}"></label>
-      <label class="field span2"><span>Regime tributário</span><select id="co-reg">${P.REGIMES[c.regime] ? '' : '<option value="" selected>Selecione o regime</option>'}${Object.entries(P.REGIMES).map(([k, r]) => `<option value="${k}" ${c.regime === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select></label>
-      ${c.id ? `<label class="field"><span>Motivo da troca de regime</span><input type="text" id="co-regnote" placeholder="Só se o regime mudar"></label>` : '<span></span>'}
-      <fieldset class="field span3 checks"><legend>Departamentos que atendem a empresa</legend>${depts.map(d => `<label><input type="checkbox" name="co-dept" value="${d.id}" ${(c.depts || []).includes(d.id) ? 'checked' : ''}> ${esc(d.name)}</label>`).join('')}</fieldset>
-      <label class="field span3"><span>Observações</span><textarea id="co-notes" rows="2" placeholder="Ex.: matriz e 2 filiais; folha com sindicato do comércio">${esc(c.notes || '')}</textarea></label>
+      ${pf ? '' : `<label class="field span2"><span>Regime tributário</span><select id="co-reg">${P.REGIMES[c.regime] && c.regime !== 'pf' ? '' : '<option value="" selected>Selecione o regime</option>'}${Object.entries(P.REGIMES).filter(([k]) => k !== 'pf').map(([k, r]) => `<option value="${k}" ${c.regime === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select></label>
+      ${c.id && c.regime !== 'pf' ? `<label class="field"><span>Motivo da troca de regime</span><input type="text" id="co-regnote" placeholder="Só se o regime mudar"></label>` : '<span></span>'}`}
+      <fieldset class="field span3 checks"><legend>Departamentos que atendem ${pf ? 'esta pessoa' : 'a empresa'}</legend>${depts.map(d => `<label><input type="checkbox" name="co-dept" value="${d.id}" ${(c.depts || []).includes(d.id) ? 'checked' : ''}> ${esc(d.name)}</label>`).join('')}</fieldset>
+      <label class="field span3"><span>Observações</span><textarea id="co-notes" rows="2" placeholder="${pf ? 'Ex.: parcelamento de débito pessoal em 6x' : 'Ex.: matriz e 2 filiais; folha com sindicato do comércio'}">${esc(c.notes || '')}</textarea></label>
     </div>
-    <div id="co-receita" aria-live="polite">${c.receita ? V.receitaPanel(c.receita) : ''}</div>
-    ${c.history && c.history.length ? `<h4 class="sub-h">Histórico de regime</h4><ul class="day-list">${c.history.map(h => `<li><span>${esc(P.REGIMES[h.from].label)} → ${esc(P.REGIMES[h.to].label)}${h.note ? `<small>${esc(h.note)}</small>` : ''}</span><b>${esc(h.at.slice(0, 10).split('-').reverse().join('/'))}</b></li>`).join('')}</ul>` : ''}`;
+    ${pf ? '' : `<div id="co-receita" aria-live="polite">${c.receita ? V.receitaPanel(c.receita) : ''}</div>
+    ${c.history && c.history.length ? `<h4 class="sub-h">Histórico de regime</h4><ul class="day-list">${c.history.map(h => `<li><span>${esc(P.REGIMES[h.from].label)} → ${esc(P.REGIMES[h.to].label)}${h.note ? `<small>${esc(h.note)}</small>` : ''}</span><b>${esc(h.at.slice(0, 10).split('-').reverse().join('/'))}</b></li>`).join('')}</ul>` : ''}`}`;
   };
 
   /* ---------- Importação de empresas por planilha ---------- */

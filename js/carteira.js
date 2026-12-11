@@ -25,7 +25,7 @@
     const counts = {}; assigns.forEach(a => { counts[a.userId] = (counts[a.userId] || 0) + 1; });
     const q = norm(s.q);
     let list = (db().companies || []).filter(c => c.active !== false).sort(byName)
-      .filter(c => !q || norm(c.name + ' ' + (c.code || '') + ' ' + (c.cnpj || '')).includes(q))
+      .filter(c => !q || norm(c.name + ' ' + (c.code || '') + ' ' + (c.cnpj || '') + ' ' + (c.cpf || '')).includes(q))
       .filter(c => regOk(c, s.regime));
     const mine = c => (byClient.get(c.name) || {}).userId === s.userId;
     if (s.view === 'ela') list = list.filter(mine);
@@ -146,7 +146,7 @@
         let rows = x.companies;
         if (regs.length < regOpts.length) rows = rows.filter(c => regs.includes(regKey(c)));
         if (!rows.length) throw new Error('Nenhuma empresa com esse regime.');
-        P.ui.xlsx([['Carteira', rows.map(c => ({ 'Código': c.code || '', 'Empresa': c.name, 'CNPJ': c.cnpj || '', 'Município': P.cityOf(c) || '' }))]], x.name);
+        P.ui.xlsx([['Carteira', rows.map(c => ({ 'Código': c.code || '', 'Empresa': c.name, 'CPF/CNPJ': c.cnpj || c.cpf || '', 'Município': P.cityOf(c) || '' }))]], x.name);
       }
     });
   };

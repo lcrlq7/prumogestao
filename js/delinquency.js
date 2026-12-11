@@ -186,7 +186,7 @@
   function plan(table, map, hdrRow) {
     const comps = (db().companies || []).filter(c => c.active !== false);
     const byDoc = new Map(), byNm = new Map();
-    comps.forEach(c => { if (c.cnpj) byDoc.set(digits(c.cnpj), c); byNm.set(coName(c.name), c); if (c.tradeName) byNm.set(coName(c.tradeName), c); });
+    comps.forEach(c => { if (c.cnpj) byDoc.set(digits(c.cnpj), c); if (c.cpf) byDoc.set(digits(c.cpf), c); byNm.set(coName(c.name), c); if (c.tradeName) byNm.set(coName(c.tradeName), c); });
     const t = today(), groups = new Map(), unmatched = new Map(); let read = 0, open = 0;
     for (let i = hdrRow + 1; i < table.length; i++) {
       const r = table[i] || []; const name = r[map.name], val = toC(r[map.value]), due = parseDate(r[map.due]);

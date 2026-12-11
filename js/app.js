@@ -432,6 +432,7 @@
   }
   function closeModal() {
     const m = $('#modal-root'); m.hidden = true; m.innerHTML = ''; modalHandler = null;
+    A._companyDraft = null; A._personType = null; A._companyEditId = null;
     // chegaram alterações de outras pessoas enquanto a janela estava aberta: atualiza a tela agora
     if (P.fx && P.fx.staleBehindModal) { P.fx.staleBehindModal = false; setTimeout(() => { if (S.user && $('#modal-root').hidden) render(); }, 0); }
   }
@@ -1630,23 +1631,42 @@
     },
     stopReceita() { if (S.receitaJob) S.receitaJob.stop = true; },
     clearReceitaJob() { S.receitaJob = null; render(); },
-    editCompany(el) {
-      const c = el.dataset.id ? api.company(U(), el.dataset.id) : { regime: '', depts: U().role === 'manager' ? [U().deptId] : [] };
-      A._receita = null; A._lookingUp = null; A._autoToken = null;
+    editCompany(el, fromToggle) {
+      if (!fromToggle) { A._companyDraft = null; A._personType = null; A._receita = null; A._lookingUp = null; A._autoToken = null; }
+      const id = el.dataset.id || A._companyEditId || '';
+      const c = A._companyDraft || (id ? api.company(U(), id) : { regime: '', depts: U().role === 'manager' ? [U().deptId] : [] });
+      A._companyEditId = id;
+      const pt = A._personType = A._personType || c.personType || 'pj';
       modal({
-        title: el.dataset.id ? 'Editar empresa' : 'Nova empresa', wide: true,
-        body: V.companyForm(c) + (el.dataset.id && U().role === 'admin' ? `<div class="banner info sm" data-st="margin-top:12px">${icon('wallet')}<div><b>PLR:</b> ${(P.store.db.companyFees || []).some(f => f.id === c.id && f.inRateio) ? 'esta empresa <b>entra no rateio</b>.' : 'esta empresa não está no rateio.'} <button type="button" class="link" data-act="plrCompany" data-id="${esc(c.id)}">Honorário e rateio</button></div></div>` : ''),
+        title: (id ? 'Editar ' : 'Novo ') + (pt === 'pf' ? 'cadastro de pessoa física' : 'empresa'), wide: true,
+        body: V.companyForm(c, pt) + (id && U().role === 'admin' && pt !== 'pf' ? `<div class="banner info sm" data-st="margin-top:12px">${icon('wallet')}<div><b>PLR:</b> ${(P.store.db.companyFees || []).some(f => f.id === c.id && f.inRateio) ? 'esta empresa <b>entra no rateio</b>.' : 'esta empresa não está no rateio.'} <button type="button" class="link" data-act="plrCompany" data-id="${esc(c.id)}">Honorário e rateio</button></div></div>` : ''),
         onSubmit: m => {
           const r = api.saveCompany(U(), {
-            id: el.dataset.id, code: $('#co-code', m).value, name: $('#co-name', m).value, tradeName: $('#co-trade', m).value, cnpj: $('#co-cnpj', m).value,
-            regime: $('#co-reg', m).value, regimeNote: ($('#co-regnote', m) || {}).value, since: $('#co-since', m).value,
+            id, personType: pt, code: $('#co-code', m).value, name: $('#co-name', m).value,
+            tradeName: pt === 'pf' ? '' : $('#co-trade', m).value,
+            cnpj: pt === 'pf' ? '' : $('#co-cnpj', m).value, cpf: pt === 'pf' ? $('#co-cpf', m).value : '',
+            regime: pt === 'pf' ? 'pf' : $('#co-reg', m).value, regimeNote: ($('#co-regnote', m) || {}).value, since: $('#co-since', m).value,
             depts: [...m.querySelectorAll('input[name=co-dept]:checked')].map(x => x.value), notes: $('#co-notes', m).value,
             city: ($('#co-city', m) || {}).value, uf: ($('#co-uf', m) || {}).value,
             receita: A._receita
           });
-          toast('Empresa salva: ' + r.name + ' · ' + P.REGIMES[r.regime].label + '.'); render();
+          A._companyDraft = null; A._personType = null; A._companyEditId = null;
+          toast((pt === 'pf' ? 'Cadastro salvo: ' : 'Empresa salva: ') + r.name + (pt === 'pf' ? '.' : ' · ' + P.REGIMES[r.regime].label + '.')); render();
         }
       });
+    },
+    // troca entre pessoa jurídica e física no formulário, preservando o que já foi digitado
+    toggleCompanyType(el) {
+      const m = el.closest('.modal');
+      A._companyDraft = {
+        id: A._companyEditId, code: $('#co-code', m).value, name: $('#co-name', m).value,
+        tradeName: ($('#co-trade', m) || {}).value, cnpj: ($('#co-cnpj', m) || {}).value, cpf: ($('#co-cpf', m) || {}).value,
+        regime: ($('#co-reg', m) || {}).value, city: ($('#co-city', m) || {}).value, uf: ($('#co-uf', m) || {}).value,
+        since: $('#co-since', m).value, notes: $('#co-notes', m).value,
+        depts: [...m.querySelectorAll('input[name=co-dept]:checked')].map(x => x.value)
+      };
+      A._personType = el.checked ? 'pf' : 'pj';
+      A.editCompany({ dataset: { id: A._companyEditId || '' } }, true);
     },
     toggleCompany(el) { guard(() => { api.toggleCompany(U(), el.dataset.id); render(); }); },
     // aplica o regime que a Receita indica (botão "Trocar" no aviso da tabela de Empresas)
@@ -1878,6 +1898,10 @@
       t.value = d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
       // CNPJ completo e válido: consulta a Receita automaticamente (uma vez por número)
       if (t.matches('[data-lookup]') && d.length === 14 && P.cnpj.valid(d) && A._lookingUp !== d) A.lookupCnpj();
+    }
+    if (t.dataset.mask === 'cpf') {
+      const d = P.cpf.digits(t.value).slice(0, 11);
+      t.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
     }
     if (t.matches('[data-set][data-live]')) { clearTimeout(liveTimer); liveTimer = setTimeout(() => { setPath(t.dataset.set, t.value); render(); }, 220); }
   });

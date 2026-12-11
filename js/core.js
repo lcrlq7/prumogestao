@@ -121,7 +121,8 @@ window.P = window.P || {};
     presumido: { label: 'Lucro Presumido', short: 'Presumido' },
     real: { label: 'Lucro Real', short: 'Real' },
     mei: { label: 'MEI', short: 'MEI' },
-    imune: { label: 'Imune / Isenta', short: 'Imune' }
+    imune: { label: 'Imune / Isenta', short: 'Imune' },
+    pf: { label: 'Pessoa física', short: 'PF' }
   };
   P.cnpj = {
     digits: s => String(s || '').replace(/\D/g, ''),
@@ -133,6 +134,21 @@ window.P = window.P || {};
     },
     valid(s) { const d = P.cnpj.digits(s); return d.length === 14 && !/^(\d)\1+$/.test(d) && P.cnpj.dv(d.slice(0, 12)) === d.slice(12); },
     format(s) { const d = P.cnpj.digits(s); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : s; }
+  };
+  // Pessoa física (CPF): usada em clientes sem CNPJ (ex.: cobrança/parcelamento de alguém, não de uma empresa)
+  P.cpf = {
+    digits: s => String(s || '').replace(/\D/g, ''),
+    dv(base) {
+      const calc = w0 => { const r = base.split('').reduce((a, c, i) => a + Number(c) * (w0 - i), 0) % 11; return r < 2 ? 0 : 11 - r; };
+      return calc(base.length === 9 ? 10 : 11);
+    },
+    valid(s) {
+      const d = P.cpf.digits(s);
+      if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+      const d1 = P.cpf.dv(d.slice(0, 9)), d2 = P.cpf.dv(d.slice(0, 9) + d1);
+      return d.slice(9) === '' + d1 + d2;
+    },
+    format(s) { const d = P.cpf.digits(s); return d.length === 11 ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : s; }
   };
 
   /* ---------- Consulta de CNPJ (dados abertos da Receita via BrasilAPI) ---------- */
@@ -991,29 +1007,40 @@ window.P = window.P || {};
     company(u, id) { const c = P.idx.companies.get(id); assert(c, 'Empresa não encontrada.'); return c; },
     saveCompany(u, data) {
       assert(P.canCompanies(u), 'Somente gestores, administradores e quem recebeu a permissão de empresas cadastram empresas.');
+      const pf = data.personType === 'pf'; // pessoa física: cliente sem CNPJ (ex.: cobrança/parcelamento de alguém, não de uma empresa)
       let name = String(data.name || '').trim();
-      assert(name.length >= 2, 'Informe a razão social.');
-      const digits = P.cnpj.digits(data.cnpj);
-      assert(!digits || P.cnpj.valid(digits), 'CNPJ inválido. Confira os 14 dígitos ou deixe em branco.');
-      const cnpj = digits ? P.cnpj.format(digits) : '';
-      assert(!cnpj || !db().companies.some(c => c.cnpj && P.cnpj.digits(c.cnpj) === digits && c.id !== data.id), 'Já existe uma empresa com este CNPJ.');
+      assert(name.length >= 2, pf ? 'Informe o nome.' : 'Informe a razão social.');
+      let digits = '', cnpj = '', cpf = '';
+      if (pf) {
+        digits = P.cpf.digits(data.cpf);
+        assert(!digits || P.cpf.valid(digits), 'CPF inválido. Confira os 11 dígitos ou deixe em branco.');
+        cpf = digits ? P.cpf.format(digits) : '';
+        assert(!cpf || !db().companies.some(c => c.cpf && P.cpf.digits(c.cpf) === digits && c.id !== data.id), 'Já existe um cadastro com este CPF.');
+      } else {
+        digits = P.cnpj.digits(data.cnpj);
+        assert(!digits || P.cnpj.valid(digits), 'CNPJ inválido. Confira os 14 dígitos ou deixe em branco.');
+        cnpj = digits ? P.cnpj.format(digits) : '';
+        assert(!cnpj || !db().companies.some(c => c.cnpj && P.cnpj.digits(c.cnpj) === digits && c.id !== data.id), 'Já existe uma empresa com este CNPJ.');
+      }
+      const doc = cnpj || cpf;
       // O sistema identifica a empresa pelo nome (carteira, tarefas, recorrências): matriz e filial precisam de nomes diferentes.
       // Com CNPJ diferente, a filial recebe o sufixo "- FILIAL 0002" (ramo do CNPJ) automaticamente.
       const same = n => db().companies.some(c => c.name.toLowerCase() === n.toLowerCase() && c.id !== data.id);
-      assert(!same(name) || cnpj, 'Já existe uma empresa com este nome. Para matriz e filial, informe o CNPJ de cada uma.');
-      if (same(name)) { const base = name, suf = api.branchSuffix({ cnpj, code: data.code }); name = base + ' - FILIAL ' + suf; for (let i = 2; same(name); i++) name = base + ' - FILIAL ' + suf + '-' + i; }
+      assert(!same(name) || doc, pf ? 'Já existe um cadastro com este nome. Informe o CPF para diferenciar.' : 'Já existe uma empresa com este nome. Para matriz e filial, informe o CNPJ de cada uma.');
+      if (same(name)) { const base = name, suf = pf ? (cpf ? P.cpf.digits(cpf).slice(-4) : '2') : api.branchSuffix({ cnpj, code: data.code }); name = base + ' - FILIAL ' + suf; for (let i = 2; same(name); i++) name = base + ' - FILIAL ' + suf + '-' + i; }
       const code = String(data.code || '').trim();
       assert(!code || !db().companies.some(c => c.code && c.code.toLowerCase() === code.toLowerCase() && c.id !== data.id), 'Já existe uma empresa com este código.');
-      assert(P.REGIMES[data.regime], 'Selecione o regime tributário.');
+      const regime = pf ? 'pf' : data.regime;
+      assert(P.REGIMES[regime], 'Selecione o regime tributário.');
       let c = data.id && P.idx.companies.get(data.id);
       const isNew = !c;
       if (!c) { c = { id: P.uid('c'), active: true, since: data.since || D.iso(P.today()), history: [] }; db().companies.push(c); }
-      if (!isNew && c.regime && c.regime !== data.regime) {
-        (c.history = c.history || []).unshift({ at: D.stamp(), by: u.id, from: c.regime, to: data.regime, note: data.regimeNote || '' });
+      if (!isNew && c.regime && c.regime !== regime) {
+        (c.history = c.history || []).unshift({ at: D.stamp(), by: u.id, from: c.regime, to: regime, note: data.regimeNote || '' });
       }
       if (!isNew) api._renameCompany(c, name);
-      Object.assign(c, { code, name, tradeName: (data.tradeName || '').trim() || name, cnpj, regime: data.regime, city: String(data.city || '').trim(), uf: String(data.uf || '').trim().toUpperCase().slice(0, 2), depts: data.depts || [], since: data.since || c.since, notes: (data.notes || '').trim() });
-      if (data.receita && P.cnpj.digits(data.receita.cnpj) === digits) c.receita = data.receita;
+      Object.assign(c, { code, name, tradeName: pf ? '' : (data.tradeName || '').trim() || name, cnpj, cpf, personType: pf ? 'pf' : 'pj', regime, city: String(data.city || '').trim(), uf: String(data.uf || '').trim().toUpperCase().slice(0, 2), depts: data.depts || [], since: data.since || c.since, notes: (data.notes || '').trim() });
+      if (!pf && data.receita && P.cnpj.digits(data.receita.cnpj) === digits) c.receita = data.receita;
       P.reindex(); audit(u, isNew ? 'Empresa cadastrada' : 'Empresa editada', c.id, c.name + ' · ' + P.REGIMES[c.regime].label + (data.receita ? ' · dados da Receita' : '')); P.store.save();
       // empresa nova (ou que mudou de regime) já entra nas tarefas padrão do regime dela
       if (P.taskRec && P.taskRec.onCompanySaved) P.taskRec.onCompanySaved(c);
