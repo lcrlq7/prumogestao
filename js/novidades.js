@@ -7,7 +7,8 @@
   const V = P.V, A = P.actions, icon = V.icon;
   const ANNOUNCEMENTS = [
     { id: 'export-empresas-2026-12', icon: 'download', title: 'Novo: exportar lista de empresas', text: 'Baixe em Excel o CNPJ, o nome e o município das empresas, escolhendo o regime tributário (pode marcar mais de um, como Presumido e Real), o município, o departamento e o responsável — vale para a lista geral e para a carteira de cada pessoa.', go: 'empresas', open: 'compExportOpen', label: 'Experimentar' },
-    { id: 'painel-noticias-2026-12', icon: 'megaphone', title: 'Novo: Painel de Notícias', text: 'Notícias contábeis e fiscais chegando sozinhas de fontes oficiais (Receita Federal, eSocial, CFC e outras), com destaque em vermelho pros alertas de prazo e filtro por setor. Visível pra todo mundo.', go: 'noticias', label: 'Ver agora' }
+    { id: 'painel-noticias-2026-12', icon: 'megaphone', title: 'Novo: Painel de Notícias', text: 'Notícias contábeis e fiscais chegando sozinhas de fontes oficiais (Receita Federal, eSocial, CFC e outras), com destaque em vermelho pros alertas de prazo e filtro por setor. Visível pra todo mundo.', go: 'noticias', label: 'Ver agora' },
+    { id: 'painel-noticias-visual-2026-12-11', icon: 'megaphone', title: 'Painel de Notícias com visual novo', text: 'O Painel de Notícias ganhou uma cara nova, mais fácil de escanear. Dá uma olhada.', go: 'noticias', label: 'Ver agora' }
   ];
   const seenKey = id => 'prumo.novid.' + id;
   const seen = id => { try { return localStorage.getItem(seenKey(id)) === '1'; } catch (e) { return true; } };
