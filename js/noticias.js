@@ -73,13 +73,17 @@
   const prefGet = k => { try { return JSON.parse(P.ui.ls.get(prefKey(k)) || '[]'); } catch (e) { return []; } };
   const prefToggle = (k, id) => { const a = prefGet(k), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); P.ui.ls.set(prefKey(k), JSON.stringify(a)); return i < 0; };
   const nid = n => String(n.id || n.link || n.title);
+  // gestor, gerente e diretoria arquivam para todo mundo (fica gravado na própria notícia); o funcionário arquiva só para si
+  const canArqAll = u => !!u && u.role !== 'employee';
+  const arqAll = n => !!n.archivedAt;
+  const isArq = n => arqAll(n) || prefGet('arq').includes(nid(n));
   const whenTxt = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return esc(iso); const t = new Date(), y = new Date(t); y.setDate(t.getDate() - 1); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return d.toDateString() === t.toDateString() ? 'hoje, ' + hh : d.toDateString() === y.toDateString() ? 'ontem, ' + hh : fmtDT(iso); };
 
   // cartão no visual do Prumo: sem cores de setor; só o alerta ganha a faixa vermelha à esquerda
   const card = n => {
-    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = prefGet('arq').includes(nid(n));
+    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = isArq(n), lock = arqAll(n) && !canArqAll(U());
     const resumo = n.summary || n.resumo || n.description || '';
-    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt)].filter(Boolean).join(' · ');
+    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt), arqAll(n) ? 'arquivada por ' + esc(P.actorName(n.archivedBy)) : ''].filter(Boolean).join(' · ');
     return `<article class="nw-card${alertOn ? ' alert' : ''}">
       <div class="nw-body">
         <div class="nw-meta">${meta}</div>
@@ -89,7 +93,7 @@
       <div class="nw-acts">
         ${V.ibtn('star', fav ? 'Tirar das favoritas' : 'Favoritar', { act: 'noticiaFav', cls: fav ? 'on' : '', attrs: `data-id="${id}" aria-pressed="${fav}"` })}
         ${V.ibtn('send', 'Enviar no chat', { act: 'noticiaShare', attrs: `data-id="${id}"` })}
-        ${V.ibtn('archive', arq ? 'Desarquivar' : 'Arquivar', { act: 'noticiaArq', cls: arq ? 'on' : '', attrs: `data-id="${id}"` })}
+        ${lock ? '' : V.ibtn('archive', arq ? 'Desarquivar' : (canArqAll(U()) ? 'Arquivar para todos' : 'Arquivar'), { act: 'noticiaArq', cls: arq ? 'on' : '', attrs: `data-id="${id}"` })}
         <a class="ibtn nw-open" href="${esc(n.link)}" target="_blank" rel="noopener" aria-label="Abrir na fonte" title="Abrir na fonte">${icon('external')}</a>
       </div>
     </article>`;
@@ -101,8 +105,8 @@
     const notArchived = all.filter(n => !isArchived(n));
     const bySector = s.sector === 'all' ? notArchived : notArchived.filter(n => (n.sectors || []).includes(s.sector));
     const arqSet = prefGet('arq'), favSet = prefGet('fav');
-    const filt = bySector.filter(n => (!q || norm(n.title).includes(q)) && !arqSet.includes(nid(n)));
-    const archived = all.filter(n => isArchived(n) || arqSet.includes(nid(n)));
+    const filt = bySector.filter(n => (!q || norm(n.title).includes(q)) && !isArq(n));
+    const archived = all.filter(n => isArchived(n) || isArq(n));
     const favs = all.filter(n => favSet.includes(nid(n)));
     const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort((a, b) => {
       const aa = isAlertActive(a), bb = isAlertActive(b);
@@ -130,7 +134,19 @@
   /* ---------- Ações ---------- */
   const byId = id => list().find(n => nid(n) === id);
   A.noticiaFav = el => { const on = prefToggle('fav', el.dataset.id); P.toast(on ? 'Notícia nas favoritas.' : 'Notícia tirada das favoritas.'); P.render(); };
-  A.noticiaArq = el => { const on = prefToggle('arq', el.dataset.id); P.toast(on ? 'Notícia arquivada.' : 'Notícia de volta às ativas.'); P.render(); };
+  A.noticiaArq = el => {
+    const u = U(), n = byId(el.dataset.id); if (!n) return;
+    if (canArqAll(u)) {
+      if (arqAll(n)) { delete n.archivedAt; delete n.archivedBy; P.toast('Notícia de volta às ativas para todos.'); }
+      else { n.archivedAt = D.stamp(); n.archivedBy = u.id; P.toast('Notícia arquivada para todos.'); }
+      // se ela também estava arquivada só no navegador de quem arquivou, limpa para não confundir
+      if (prefGet('arq').includes(nid(n))) prefToggle('arq', nid(n));
+      P.audit(u, arqAll(n) ? 'Notícia arquivada para todos' : 'Notícia desarquivada', nid(n), n.title);
+      P.store.save(); P.render(); return;
+    }
+    if (arqAll(n)) return;
+    const on = prefToggle('arq', nid(n)); P.toast(on ? 'Notícia arquivada.' : 'Notícia de volta às ativas.'); P.render();
+  };
   A.noticiaShare = el => {
     const u = U(), n = byId(el.dataset.id); if (!n) return;
     const people = (P.chat && P.chat.contacts ? P.chat.contacts(u) : []).slice().sort((x, y) => x.name.localeCompare(y.name));
