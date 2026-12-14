@@ -83,6 +83,10 @@
     P.notify([e.userId], { type: 'lancamento', icon: action === 'recusar' ? 'x' : action === 'correcao' ? 'undo' : 'check', title: 'Lançamento ' + lbl, text: `${(P.act(e.activityId) || { name: '—' }).name} de ${D.fmt(e.date)}${e.client ? ' · ' + e.client : ''}${opts.note ? ': ' + opts.note : ''}`, link: 'lancamentos' });
     if (action === 'aprovar' || action === 'editar') fx.success();
   });
+  wrap('returnEntry', (e, u) => {
+    if (!e || e.userId === u.id) return;
+    P.notify([e.userId], { type: 'lancamento', icon: 'undo', title: 'Tarefa devolvida' + (e.penalty ? ' · −1 ponto' : ''), text: `${(P.act(e.activityId) || { name: '—' }).name} de ${D.fmt(e.date)}${e.client ? ' · ' + e.client : ''}: ${e.returnNote}`, link: 'historico' });
+  });
   wrap('addRecognition', (r, u) => {
     if (r.visible) P.notify([r.userId], { type: 'reconhecimento', icon: 'medal', title: 'Você recebeu um reconhecimento', text: `${u.name}: ${r.text}`, link: 'dashboard' });
     if (r.shared) P.notify(wallAudience(r).filter(id => id !== r.userId && id !== u.id), { type: 'mural', icon: 'medal', title: 'Novo reconhecimento no mural', text: `${(P.user(r.userId) || { name: '—' }).name} foi reconhecido(a) em ${P.REC_CATEGORIES[r.category]}.`, link: 'mural' });

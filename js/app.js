@@ -711,6 +711,23 @@
         }
       });
     },
+    returnEntry(el) {
+      const e = P.idx.byId.get(el.dataset.id); if (!e) return;
+      const pts = e.points;
+      modal({
+        title: 'Devolver tarefa', submit: 'Devolver tarefa', danger: true,
+        body: `<p class="prose">${esc((P.user(e.userId) || { name: '—' }).name)} · ${esc((P.act(e.activityId) || { name: '—' }).name)}${e.client ? ' · ' + esc(e.client) : ''} · ${D.fmt(e.date)}</p>
+          <label class="field"><span>Motivo da devolução *</span><textarea id="rt-note" rows="3" placeholder="Ex.: base de cálculo divergente da nota; refazer a conferência"></textarea></label>
+          <label class="field check"><input type="checkbox" id="rt-pen"><span>Descontar 1 ponto adicional <small class="muted">(além de perder os pontos da tarefa)</small></span></label>
+          <div class="banner warn sm">${icon('info')}<div>Impacto para o funcionário: <b id="rt-tot">−${F.n(pts, 2)}</b> ponto(s). A devolução é definitiva; para refazer, ele faz um novo lançamento.</div></div>`,
+        onSubmit: m => {
+          api.returnEntry(U(), e.id, { note: $('#rt-note', m).value, penalty: $('#rt-pen', m).checked });
+          toast('Tarefa devolvida.'); render();
+        }
+      });
+      const m = $('#modal-root .modal'), ck = m && $('#rt-pen', m);
+      if (ck) ck.addEventListener('change', () => { $('#rt-tot', m).textContent = '−' + F.n(pts + (ck.checked ? 1 : 0), 2); });
+    },
     editEntry(el) {
       const e = P.idx.byId.get(el.dataset.id);
       modal({

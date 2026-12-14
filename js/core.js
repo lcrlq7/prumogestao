@@ -496,12 +496,13 @@ window.P = window.P || {};
   P.elapsedWorkdays = p => { const end = D.min(p.end, P.today()); return end < p.start ? 0 : D.workdays(p.start, end); };
 
   /* ---------- Métricas ---------- */
-  const counts = e => e.status !== 'recusado' && (db().settings.countPending || e.status === 'aprovado');
+  // devolvida: os pontos da tarefa saem; se o gestor marcou desconto, o lançamento passa a valer -1
+  const counts = e => e.status === 'devolvido' ? !!e.penalty : e.status !== 'recusado' && (db().settings.countPending || e.status === 'aprovado');
   P.counts = counts;
   /* Motivo de correção/recusa: só o erro no lançamento conta contra a qualidade de quem lançou */
   P.REWORK_CAUSES = { colaborador: 'Erro no lançamento', cliente: 'Pendência ou documento do cliente', escopo: 'Mudança de escopo ou de processo' };
   P.isRework = e => {
-    const h = (e.history || []).filter(x => x.action === 'Recusado' || x.action === 'Correção solicitada');
+    const h = (e.history || []).filter(x => x.action === 'Recusado' || x.action === 'Correção solicitada' || x.action === 'Devolvido');
     if (h.length) return h.some(x => !x.cause || x.cause === 'colaborador');
     return e.status === 'recusado' || e.status === 'correcao';
   };
@@ -845,11 +846,26 @@ window.P = window.P || {};
       e.points = round2(e.qty * e.weight);
       return changes;
     },
+    canReturnEntry(u, e) { return !!u && !!e && u.role !== 'employee' && e.status !== 'devolvido' && e.userId !== u.id && P.canApproveDept(u, e.deptId); },
+    /* Devolver tarefa: o lançamento deixa de contar pontos; com desconto, vale -1 ponto */
+    returnEntry(u, id, opts = {}) {
+      const e = P.idx.byId.get(id);
+      assert(api.canReturnEntry(u, e), 'Somente o gestor do departamento, o gerente ou a diretoria podem devolver este lançamento.');
+      const note = String(opts.note || '').trim(); assert(note.length >= 3, 'Explique o motivo da devolução.');
+      e.prevStatus = e.status; e.origPoints = e.points;
+      e.penalty = opts.penalty ? 1 : 0;
+      e.status = 'devolvido'; e.points = -e.penalty;
+      e.returnedBy = u.id; e.returnedAt = D.stamp(); e.returnNote = note;
+      (e.history = e.history || []).push({ at: D.stamp(), by: u.id, action: 'Devolvido', note: note + (e.penalty ? ' · desconto de 1 ponto' : ''), cause: 'colaborador' });
+      P.reindex(); audit(u, 'Lançamento devolvido', e.id, note + (e.penalty ? ' · -1 ponto' : '')); P.store.save();
+      return e;
+    },
     reviewEntry(u, id, action, opts = {}) {
       const e = P.idx.byId.get(id);
       const owner = e && P.user(e.userId);
       // Revisa quem está acima do autor na hierarquia (o gestor, só no próprio departamento)
       assert(e && owner && P.canApproveDept(u, e.deptId) && e.userId !== u.id, 'Somente o gestor do departamento revisa este lançamento.');
+      assert(e.status !== 'devolvido', 'Este lançamento foi devolvido e não pode mais ser revisado.');
       let note = opts.note || '';
       if (action === 'aprovar') { e.status = 'aprovado'; }
       else if (action === 'recusar') { e.status = 'recusado'; }

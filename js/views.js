@@ -90,7 +90,8 @@
     pendente: { label: 'Pendente de aprovação', short: 'Pendente', icon: 'clock', cls: 'es-pendente' },
     aprovado: { label: 'Aprovado', short: 'Aprovado', icon: 'check', cls: 'es-aprovado' },
     recusado: { label: 'Recusado', short: 'Recusado', icon: 'x', cls: 'es-recusado' },
-    correcao: { label: 'Correção solicitada', short: 'Correção', icon: 'undo', cls: 'es-correcao' }
+    correcao: { label: 'Correção solicitada', short: 'Correção', icon: 'undo', cls: 'es-correcao' },
+    devolvido: { label: 'Devolvida', short: 'Devolvida', icon: 'undo', cls: 'es-recusado' }
   };
   V.badge = st => { const s = V.STATUS[st] || V.STATUS.sem; return `<span class="badge ${s.cls}">${icon(s.icon)}${s.label}</span>`; };
   V.ebadge = st => { const s = V.ENTRY[st]; return `<span class="badge ${s.cls}">${icon(s.icon)}${s.short}</span>`; };
