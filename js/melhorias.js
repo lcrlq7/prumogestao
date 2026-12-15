@@ -1,5 +1,8 @@
 /* Prumo — Sugestões de melhoria: qualquer pessoa envia uma ideia (com imagens) e ela chega para os gestores do BPO Financeiro e do Contábil.
- * Quem recebe acompanha, muda a situação e responde; quem enviou é avisado. Ficam na coleção suggestions (tabela suggestions). */
+ * Quem recebe acompanha, muda a situação e responde; quem enviou é avisado (também por mensagem no chat).
+ * Quem recebe pode enviar a sugestão a alguém pelo chat e, depois de respondida, arquivar ou excluir.
+ * Excluir marca a sugestão como excluída (some para todos) em vez de apagar a linha: assim não depende de a
+ * tabela permitir exclusão no banco. Ficam na coleção suggestions (tabela suggestions). */
 'use strict';
 (function (P) {
   const D = P.date, esc = P.esc, V = P.V, A = P.actions, icon = V.icon;
@@ -119,6 +122,11 @@
 
   // assumir: quem recebe pega a sugestão para si; os outros veem que já tem responsável e não precisam tratar
   const done = s => ['feita', 'descartada'].includes(s.status);
+  const answered = s => done(s) || !!(s.reply && String(s.reply).trim());
+  const live = s => !s.deleted; // excluída some para todos
+  const dmOf = (a, b) => 'dm:' + [a, b].sort().join('|');
+  // mensagem direta no chat (se o chat recusar, por regra de comunicação, segue sem a mensagem)
+  const chatTo = (u, toId, text) => { if (!P.chat || !toId || toId === u.id) return false; try { P.chat.send(u, dmOf(u.id, toId), text); return true; } catch (e) { console.warn('chat', e); return false; } };
   A.sugTake = el => {
     const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s || !isRecipient(u, s)) return;
     if (s.owner && s.owner !== u.id && !confirm(P.firstName((P.user(s.owner) || {}).name || '') + ' já assumiu esta sugestão. Assumir no lugar?')) return;
@@ -136,10 +144,52 @@
   };
   const sgActs = (s, u) => {
     const b = (l, act, cls, ic) => V.btn(l, { act, cls: 'sm ' + cls, icon: ic, attrs: `data-id="${esc(s.id)}"` });
-    if (done(s)) return `<span class="sg-acts">${b('Editar resposta', 'sugReply', 'ghost', 'edit')}</span>`;
-    if (!s.owner) return `<span class="sg-acts">${b('Assumir', 'sugTake', 'primary', 'check')}${b('Responder', 'sugReply', 'ghost', 'edit')}</span>`;
-    if (s.owner === u.id) return `<span class="sg-acts">${b('Responder', 'sugReply', 'primary', 'edit')}${b('Liberar', 'sugDrop', 'ghost')}</span>`;
-    return `<span class="sg-acts">${b('Assumir no lugar', 'sugTake', 'ghost')}</span>`;
+    const extra = b('Enviar no chat', 'sugChat', 'ghost', 'message')
+      + (answered(s) ? (s.archived ? b('Desarquivar', 'sugArchive', 'ghost', 'undo') : b('Arquivar', 'sugArchive', 'ghost', 'inbox')) + b('Excluir', 'sugDelete', 'ghost danger', 'trash') : '');
+    if (s.archived) return `<span class="sg-acts">${extra}</span>`;
+    if (done(s)) return `<span class="sg-acts">${b('Editar resposta', 'sugReply', 'ghost', 'edit')}${extra}</span>`;
+    if (!s.owner) return `<span class="sg-acts">${b('Assumir', 'sugTake', 'primary', 'check')}${b('Responder', 'sugReply', 'ghost', 'edit')}${extra}</span>`;
+    if (s.owner === u.id) return `<span class="sg-acts">${b('Responder', 'sugReply', 'primary', 'edit')}${b('Liberar', 'sugDrop', 'ghost')}${extra}</span>`;
+    return `<span class="sg-acts">${b('Assumir no lugar', 'sugTake', 'ghost')}${extra}</span>`;
+  };
+  // arquivar: sai da lista de recebidas e vai para "Arquivadas" (só para quem recebe; quem enviou continua vendo)
+  A.sugArchive = el => {
+    const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s || !isRecipient(u, s)) return;
+    if (!s.archived && !answered(s)) return P.toast('Responda a sugestão antes de arquivar.', 'err');
+    if (s.archived) { delete s.archived; (s.history = s.history || []).push({ at: D.stamp(), by: u.id, status: s.status, reply: 'Desarquivou' }); P.store.save(); P.toast('Sugestão desarquivada.'); }
+    else { s.archived = { by: u.id, at: D.stamp() }; (s.history = s.history || []).push({ at: D.stamp(), by: u.id, status: s.status, reply: 'Arquivou' }); P.store.save(); P.toast('Sugestão arquivada.'); }
+    P.render();
+  };
+  // excluir: só depois de respondida; some para todos
+  A.sugDelete = el => {
+    const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s || !isRecipient(u, s)) return;
+    if (!answered(s)) return P.toast('Responda a sugestão antes de excluir.', 'err');
+    P.ui.modal({ title: 'Excluir sugestão', submit: 'Excluir', danger: true, cancel: 'Voltar',
+      body: `<p class="prose">Excluir <b>${esc(s.title)}</b>? A sugestão some para todos, inclusive para ${esc((P.user(s.from) || { name: 'quem enviou' }).name)}. Se quiser só tirar da sua lista, use "Arquivar".</p>`,
+      onSubmit: () => {
+        s.deleted = { by: u.id, at: D.stamp() };
+        P.audit(u, 'Sugestão de melhoria excluída', s.id, s.title);
+        P.store.save(); P.toast('Sugestão excluída.'); P.render();
+      } });
+  };
+  // enviar pelo chat: mensagem direta com o título, a situação e a descrição da sugestão
+  A.sugChat = el => {
+    const u = U(), s = list().find(x => x.id === el.dataset.id); if (!s || !isRecipient(u, s)) return;
+    if (!P.chat) return P.toast('O chat não está disponível.', 'err');
+    const people = P.chat.contacts(u);
+    if (!people.length) return P.toast('Não há pessoas com quem você possa conversar.', 'err');
+    P.ui.modal({ title: 'Enviar sugestão no chat', submit: 'Enviar',
+      body: `<p class="prose"><b>${esc(s.title)}</b></p><div class="fgrid">
+        <label class="field span3"><span>Para</span><select id="sg-chat-to">${people.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${P.dept(x.deptId) ? ' · ' + esc(P.dept(x.deptId).name) : ''}</option>`).join('')}</select></label>
+        <label class="field span3"><span>Mensagem (opcional)</span><textarea id="sg-chat-note" rows="2" maxlength="400" placeholder="Ex.: dá uma olhada nessa ideia"></textarea></label></div>
+        <p class="fine">A pessoa recebe na Comunicação o título, a situação e a descrição da sugestão${(s.imgs || []).length ? ' (as imagens ficam na tela de Sugestões)' : ''}.</p>`,
+      onSubmit: m => {
+        const to = m.querySelector('#sg-chat-to').value, note = m.querySelector('#sg-chat-note').value.trim();
+        const who = (P.user(s.from) || { name: '—' }).name, stt = (STATUS[s.status] || STATUS.nova)[0];
+        const text = [note, '💡 Sugestão de melhoria: ' + s.title, 'Enviada por ' + who + ' · ' + stt, s.text ? s.text.slice(0, 1200) : '', s.reply ? 'Resposta: ' + s.reply.slice(0, 400) : ''].filter(Boolean).join('\n');
+        P.chat.send(u, dmOf(u.id, to), text.slice(0, 2000));
+        P.store.save(); P.toast('Sugestão enviada para ' + P.firstName((P.user(to) || { name: '' }).name) + ' no chat.');
+      } });
   };
   A.sugTab = el => { st().tab = el.dataset.k; P.render(); };
   // quem recebe muda a situação e pode responder; quem enviou é avisado
@@ -153,9 +203,13 @@
       onSubmit: () => {
         const status = document.getElementById('sg-st').value, reply = document.getElementById('sg-rep').value.trim();
         if (status === s.status && reply === (s.reply || '')) return;
+        const prevStatus = s.status, prevReply = s.reply || '';
         s.status = status; s.reply = reply; s.replyBy = u.id; s.replyAt = D.stamp(); if (!s.owner) { s.owner = u.id; s.ownerAt = D.stamp(); }
         (s.history = s.history || []).push({ at: D.stamp(), by: u.id, status, reply });
         if (s.from !== u.id) P.notify([s.from], { type: 'melhoria', icon: 'bulb', title: 'Sua sugestão: ' + STATUS[status][0].toLowerCase(), text: s.title + (reply ? ' · ' + reply.slice(0, 120) : ''), link: 'melhorias' });
+        // respondida (resposta nova ou alterada) e/ou concluída (implementada ou não será feita): avisa quem abriu no chat
+        const concl = done(s) && status !== prevStatus, newReply = !!reply && reply !== prevReply;
+        if (s.from !== u.id && (concl || newReply)) chatTo(u, s.from, ['💡 Sua sugestão "' + s.title + '"' + (concl ? ': ' + STATUS[status][0].toLowerCase() + '.' : ' foi respondida.'), reply ? 'Resposta: ' + reply : ''].filter(Boolean).join('\n').slice(0, 2000));
         const pt = (P.respPoint && P.respPoint(u, 'melhoria', s, s.from)) || '';
         P.store.save(); P.toast('Sugestão atualizada.' + pt); P.render();
       }
@@ -198,7 +252,7 @@
   const card = (s, u) => {
     const who = P.user(s.from) || { name: '—' }, by = s.replyBy && P.user(s.replyBy), stt = STATUS[s.status] || STATUS.nova;
     return `<article class="sg-card" data-sid="${esc(s.id)}">
-      <header><span class="badge ${stt[1]}">${stt[0]}</span><b>${esc(s.title)}</b>${isRecipient(u, s) ? sgActs(s, u) : ''}</header>
+      <header><span class="badge ${stt[1]}">${stt[0]}</span>${s.archived && isRecipient(u, s) ? '<span class="badge st-sem">Arquivada</span>' : ''}<b>${esc(s.title)}</b>${isRecipient(u, s) ? sgActs(s, u) : ''}</header>
       ${s.owner ? `<div class="sg-own ${s.owner === u.id ? 'me' : ''}">${V.avatar(P.user(s.owner) || { name: '?' }, 'xs')}<span>${s.owner === u.id ? 'Com você' : 'Com ' + esc((P.user(s.owner) || { name: '—' }).name) + (isRecipient(u, s) && !done(s) ? ' · você não precisa tratar esta' : '')}</span><small>desde ${D.fmt(String(s.ownerAt || '').slice(0, 10))}</small></div>` : ''}
       <small class="muted">${V.avatar(who, 'sm')} ${esc(who.name)}${P.dept(s.deptId) ? ' · ' + esc(P.dept(s.deptId).name) : ''} · ${esc(String(s.at || '').slice(0, 16).replace('T', ' '))}</small>
       ${s.text ? `<p class="sg-text">${esc(s.text)}</p>` : ''}
@@ -211,13 +265,14 @@
     const rec = isRecipient(u), s = st();
     if (s.uid !== u.id) { s.uid = u.id; s.tab = ''; } // a aba escolhida vale para a pessoa logada
     const tab = s.tab || (rec ? 'recebidas' : 'minhas');
-    const mine = list().filter(x => x.from === u.id), got = list().filter(x => (x.to || []).includes(u.id));
-    const shown = (tab === 'recebidas' ? got : mine).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const mine = list().filter(x => live(x) && x.from === u.id), gotAll = list().filter(x => live(x) && (x.to || []).includes(u.id));
+    const got = gotAll.filter(x => !x.archived), arch = gotAll.filter(x => x.archived);
+    const shown = (tab === 'recebidas' ? got : tab === 'arquivadas' ? arch : mine).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const novas = got.filter(x => !x.owner && !done(x)).length;
     const head = V.pageHead('Sugestões de melhoria', 'Mande ideias para melhorar o sistema e o dia a dia. Pode anexar prints. Chegam para os gestores do BPO Financeiro e do Contábil.', V.btn('Nova sugestão', { act: 'sugNew', icon: 'plus', cls: 'primary' }));
-    const tabs = rec ? `<div class="chips" data-st="margin-bottom:12px">${[['recebidas', 'Recebidas' + (novas ? ' (' + novas + ' sem responsável)' : '')], ['minhas', 'Enviadas por mim']].map(([k, l]) => `<button type="button" class="chip ${tab === k ? 'on' : ''}" data-act="sugTab" data-k="${k}">${l}</button>`).join('')}</div>` : '';
+    const tabs = rec ? `<div class="chips" data-st="margin-bottom:12px">${[['recebidas', 'Recebidas' + (novas ? ' (' + novas + ' sem responsável)' : '')], ['arquivadas', 'Arquivadas' + (arch.length ? ' (' + arch.length + ')' : '')], ['minhas', 'Enviadas por mim']].map(([k, l]) => `<button type="button" class="chip ${tab === k ? 'on' : ''}" data-act="sugTab" data-k="${k}">${l}</button>`).join('')}</div>` : '';
     const warn = !available() ? `<div class="banner warn">${icon('alert')}<div>As sugestões ainda não foram ativadas no banco. Peça para rodar o SQL de ativação.</div></div>` : '';
-    return `${head}${warn}${tabs}${shown.length ? `<div class="sg-list">${shown.map(x => card(x, u)).join('')}</div>` : V.empty(tab === 'recebidas' ? 'Nenhuma sugestão recebida ainda.' : 'Você ainda não enviou sugestões. Clique em "Nova sugestão".', 'bulb')}`;
+    return `${head}${warn}${tabs}${shown.length ? `<div class="sg-list">${shown.map(x => card(x, u)).join('')}</div>` : V.empty(tab === 'recebidas' ? 'Nenhuma sugestão recebida ainda.' : tab === 'arquivadas' ? 'Nenhuma sugestão arquivada. Depois de responder, use "Arquivar" para tirar da lista.' : 'Você ainda não enviou sugestões. Clique em "Nova sugestão".', 'bulb')}`;
   };
-  P.sugBadge = u => u ? list().filter(x => (x.to || []).includes(u.id) && !x.owner && !done(x)).length : 0;
+  P.sugBadge = u => u ? list().filter(x => live(x) && !x.archived && (x.to || []).includes(u.id) && !x.owner && !done(x)).length : 0;
 })(window.P);
