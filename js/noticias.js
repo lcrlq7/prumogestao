@@ -80,10 +80,20 @@
   const whenTxt = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return esc(iso); const t = new Date(), y = new Date(t); y.setDate(t.getDate() - 1); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return d.toDateString() === t.toDateString() ? 'hoje, ' + hh : d.toDateString() === y.toDateString() ? 'ontem, ' + hh : fmtDT(iso); };
 
   // cartão no visual do Prumo: sem cores de setor; só o alerta ganha a faixa vermelha à esquerda
+  // no máximo 50 ativas: as que passam do limite (as mais antigas, alertas primeiro) aparecem em Arquivadas
+  const MAX_ATIVAS = 50;
+  let overSet = new Set();
+  const isOver = n => overSet.has(nid(n));
+  const byOrder = (a, b) => {
+    const aa = isAlertActive(a), bb = isAlertActive(b);
+    if (aa !== bb) return aa ? -1 : 1;
+    return (b.publishedAt || b.collectedAt || '') < (a.publishedAt || a.collectedAt || '') ? -1 : 1;
+  };
+
   const card = n => {
-    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = isArq(n), lock = arqAll(n) && !canArqAll(U());
+    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = isArq(n), over = isOver(n) && !arq, lock = (arqAll(n) && !canArqAll(U())) || over;
     const resumo = n.summary || n.resumo || n.description || '';
-    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt), arqAll(n) ? 'arquivada por ' + esc(P.actorName(n.archivedBy)) : ''].filter(Boolean).join(' · ');
+    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt), arqAll(n) ? 'arquivada por ' + esc(P.actorName(n.archivedBy)) : over ? 'arquivada pelo limite de ' + MAX_ATIVAS + ' ativas' : ''].filter(Boolean).join(' · ');
     return `<article class="nw-card${alertOn ? ' alert' : ''}">
       <div class="nw-body">
         <div class="nw-meta">${meta}</div>
@@ -102,17 +112,14 @@
   V.noticias = u => {
     const s = st(), q = norm(s.q || '');
     const all = list().slice();
-    const notArchived = all.filter(n => !isArchived(n));
+    overSet = new Set(all.filter(n => !isArchived(n) && !isArq(n)).sort(byOrder).slice(MAX_ATIVAS).map(nid));
+    const notArchived = all.filter(n => !isArchived(n) && !isOver(n));
     const bySector = s.sector === 'all' ? notArchived : notArchived.filter(n => (n.sectors || []).includes(s.sector));
     const arqSet = prefGet('arq'), favSet = prefGet('fav');
     const filt = bySector.filter(n => (!q || norm(n.title).includes(q)) && !isArq(n));
-    const archived = all.filter(n => isArchived(n) || isArq(n));
+    const archived = all.filter(n => isArchived(n) || isArq(n) || isOver(n));
     const favs = all.filter(n => favSet.includes(nid(n)));
-    const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort((a, b) => {
-      const aa = isAlertActive(a), bb = isAlertActive(b);
-      if (aa !== bb) return aa ? -1 : 1;
-      return (b.publishedAt || b.collectedAt || '') < (a.publishedAt || a.collectedAt || '') ? -1 : 1;
-    });
+    const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort(byOrder);
     const warn = missing() ? `<div class="banner warn">${icon('alert')}<div><b>O painel de notícias ainda não está ativo.</b> Falta criar as tabelas no banco (script em <code>modelos/noticias.sql</code>).</div></div>` : '';
     const stale = staleSources();
     const lu = lastUpdate();
