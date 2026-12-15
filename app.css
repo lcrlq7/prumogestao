@@ -1582,6 +1582,7 @@ h4.tk-read,h4.tk-dlv,h4.tk-sent{margin:12px 0 0;font-size:12px;text-transform:up
 .sg-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .sg-card header{display:flex;align-items:center;gap:10px}
 .sg-card header b{flex:1;font-size:15px}
+.sg-card header{flex-wrap:wrap}
 .sg-card>small{display:flex;align-items:center;gap:6px}
 .sg-text{margin:4px 0 0;white-space:pre-wrap;color:var(--ink-2)}
 .sg-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
