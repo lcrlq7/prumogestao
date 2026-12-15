@@ -307,6 +307,14 @@ a{color:var(--accent)}
 .tbl tr.inactive td{opacity:.55}
 .tbl tr.row-attn td{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--warn-bar)}
 .row-attn-ic{color:var(--warn);margin-right:6px;vertical-align:-3px;display:inline-flex}
+/* Relacionamento com o Cliente: coluna da empresa (com o botão Abrir) fixa ao rolar a tabela para o lado */
+.relac-tbl .relac-co{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:inset -1px 0 0 var(--line);min-width:280px}
+.relac-tbl thead .relac-co{z-index:3}
+.relac-tbl tr.row-attn td.relac-co{background:color-mix(in srgb,var(--warn-bar) 16%,var(--surface));box-shadow:inset 3px 0 0 var(--warn-bar),inset -1px 0 0 var(--line)}
+.relac-cell{display:flex;align-items:center;gap:10px}
+.relac-cell .btn{flex:none}
+.relac-name{min-width:0}
+.relac-opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .row-attn-ic .ic{width:15px;height:15px}
 .tbl.compact td,.tbl.compact th{padding:7px 12px}
 .tbl .w-check{width:36px}
