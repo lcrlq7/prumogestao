@@ -80,10 +80,20 @@
   const whenTxt = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return esc(iso); const t = new Date(), y = new Date(t); y.setDate(t.getDate() - 1); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return d.toDateString() === t.toDateString() ? 'hoje, ' + hh : d.toDateString() === y.toDateString() ? 'ontem, ' + hh : fmtDT(iso); };
 
   // cartão no visual do Prumo: sem cores de setor; só o alerta ganha a faixa vermelha à esquerda
+  // no máximo 50 ativas: as que passam do limite (as mais antigas, alertas primeiro) aparecem em Arquivadas
+  const MAX_ATIVAS = 50;
+  let overSet = new Set();
+  const isOver = n => overSet.has(nid(n));
+  const byOrder = (a, b) => {
+    const aa = isAlertActive(a), bb = isAlertActive(b);
+    if (aa !== bb) return aa ? -1 : 1;
+    return (b.publishedAt || b.collectedAt || '') < (a.publishedAt || a.collectedAt || '') ? -1 : 1;
+  };
+
   const card = n => {
-    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = isArq(n), lock = arqAll(n) && !canArqAll(U());
+    const alertOn = isAlertActive(n), id = esc(nid(n)), fav = prefGet('fav').includes(nid(n)), arq = isArq(n), over = isOver(n) && !arq, lock = (arqAll(n) && !canArqAll(U())) || over;
     const resumo = n.summary || n.resumo || n.description || '';
-    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt), arqAll(n) ? 'arquivada por ' + esc(P.actorName(n.archivedBy)) : ''].filter(Boolean).join(' · ');
+    const meta = [alertOn ? '<span class="nw-alert">Alerta</span>' : '', esc((n.sectors || []).join(' · ') || 'Geral'), esc(n.source) + (n.official ? ' (oficial)' : ''), whenTxt(n.publishedAt || n.collectedAt), arqAll(n) ? 'arquivada por ' + esc(P.actorName(n.archivedBy)) : over ? 'arquivada pelo limite de ' + MAX_ATIVAS + ' ativas' : ''].filter(Boolean).join(' · ');
     return `<article class="nw-card${alertOn ? ' alert' : ''}">
       <div class="nw-body">
         <div class="nw-meta">${meta}</div>
@@ -102,20 +112,26 @@
   V.noticias = u => {
     const s = st(), q = norm(s.q || '');
     const all = list().slice();
-    const notArchived = all.filter(n => !isArchived(n));
+    overSet = new Set(all.filter(n => !isArchived(n) && !isArq(n)).sort(byOrder).slice(MAX_ATIVAS).map(nid));
+    const notArchived = all.filter(n => !isArchived(n) && !isOver(n));
     const bySector = s.sector === 'all' ? notArchived : notArchived.filter(n => (n.sectors || []).includes(s.sector));
     const arqSet = prefGet('arq'), favSet = prefGet('fav');
     const filt = bySector.filter(n => (!q || norm(n.title).includes(q)) && !isArq(n));
-    const archived = all.filter(n => isArchived(n) || isArq(n));
+    const archived = all.filter(n => isArchived(n) || isArq(n) || isOver(n));
     const favs = all.filter(n => favSet.includes(nid(n)));
-    const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort((a, b) => {
-      const aa = isAlertActive(a), bb = isAlertActive(b);
-      if (aa !== bb) return aa ? -1 : 1;
-      return (b.publishedAt || b.collectedAt || '') < (a.publishedAt || a.collectedAt || '') ? -1 : 1;
-    });
+    const shown = (s.tab === 'arquivadas' ? archived : s.tab === 'favoritas' ? favs : filt).slice().sort(byOrder);
     const warn = missing() ? `<div class="banner warn">${icon('alert')}<div><b>O painel de notícias ainda não está ativo.</b> Falta criar as tabelas no banco (script em <code>modelos/noticias.sql</code>).</div></div>` : '';
     const stale = staleSources();
     const lu = lastUpdate();
+    // 12 notícias por página; volta para a 1ª quando muda a aba, o setor ou a busca
+    const PER = 12, sig = [s.tab, s.sector, s.q].join('|');
+    if (s.pgSig !== sig) { s.pgSig = sig; s.pg = 1; }
+    const pages = Math.max(1, Math.ceil(shown.length / PER)), pg = Math.min(Math.max(s.pg || 1, 1), pages);
+    s.pg = pg;
+    const from = (pg - 1) * PER, page = shown.slice(from, from + PER);
+    const nav = (dir, label, off) => V.btn(label, { act: 'noticiasPg', cls: 'sm ghost', attrs: `data-dir="${dir}" ${off ? 'disabled' : ''}` });
+    const bar = pages > 1 ? `<div class="pager"><span class="fine">${from + 1}–${from + page.length} de ${shown.length}</span>
+      <span class="pager-nav">${nav(-1, '‹ Anterior', pg <= 1)}<span class="fine">Página ${pg} de ${pages}</span>${nav(1, 'Próxima ›', pg >= pages)}</span></div>` : '';
     return `${V.pageHead('Painel de Notícias', 'Notícias contábeis e fiscais coletadas automaticamente, de todos os setores.', P.isGlobal(u) ? V.btn('Editar palavras-chave', { act: 'noticiasConfigEdit', icon: 'edit', cls: 'ghost' }) : '')}
       ${warn}
       ${stale.map(src => `<div class="banner warn" style="padding:8px 12px;font-size:12.5px">${icon('alert')}<div>Fonte ${esc(src.name)} sem atualização${src.lastOk ? ' desde ' + esc(fmtDT(src.lastOk)) : ''}</div></div>`).join('')}
@@ -128,11 +144,12 @@
         <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(fmtDT(lu)) : 'Ainda sem coleta.'}</span>
       </div></div></section>
       <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['favoritas', 'Favoritas', favs.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
-      ${shown.length ? '<div class="nw-list">' + shown.map(card).join('') + '</div>' : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
+      ${shown.length ? '<div class="nw-list">' + page.map(card).join('') + '</div>' + bar : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
   };
 
   /* ---------- Ações ---------- */
   const byId = id => list().find(n => nid(n) === id);
+  A.noticiasPg = el => { const s = st(); s.pg = (s.pg || 1) + Number(el.dataset.dir); P.render(); window.scrollTo(0, 0); };
   A.noticiaFav = el => { const on = prefToggle('fav', el.dataset.id); P.toast(on ? 'Notícia nas favoritas.' : 'Notícia tirada das favoritas.'); P.render(); };
   A.noticiaArq = el => {
     const u = U(), n = byId(el.dataset.id); if (!n) return;
