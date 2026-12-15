@@ -116,6 +116,15 @@
     const warn = missing() ? `<div class="banner warn">${icon('alert')}<div><b>O painel de notícias ainda não está ativo.</b> Falta criar as tabelas no banco (script em <code>modelos/noticias.sql</code>).</div></div>` : '';
     const stale = staleSources();
     const lu = lastUpdate();
+    // 12 notícias por página; volta para a 1ª quando muda a aba, o setor ou a busca
+    const PER = 12, sig = [s.tab, s.sector, s.q].join('|');
+    if (s.pgSig !== sig) { s.pgSig = sig; s.pg = 1; }
+    const pages = Math.max(1, Math.ceil(shown.length / PER)), pg = Math.min(Math.max(s.pg || 1, 1), pages);
+    s.pg = pg;
+    const from = (pg - 1) * PER, page = shown.slice(from, from + PER);
+    const nav = (dir, label, off) => V.btn(label, { act: 'noticiasPg', cls: 'sm ghost', attrs: `data-dir="${dir}" ${off ? 'disabled' : ''}` });
+    const bar = pages > 1 ? `<div class="pager"><span class="fine">${from + 1}–${from + page.length} de ${shown.length}</span>
+      <span class="pager-nav">${nav(-1, '‹ Anterior', pg <= 1)}<span class="fine">Página ${pg} de ${pages}</span>${nav(1, 'Próxima ›', pg >= pages)}</span></div>` : '';
     return `${V.pageHead('Painel de Notícias', 'Notícias contábeis e fiscais coletadas automaticamente, de todos os setores.', P.isGlobal(u) ? V.btn('Editar palavras-chave', { act: 'noticiasConfigEdit', icon: 'edit', cls: 'ghost' }) : '')}
       ${warn}
       ${stale.map(src => `<div class="banner warn" style="padding:8px 12px;font-size:12.5px">${icon('alert')}<div>Fonte ${esc(src.name)} sem atualização${src.lastOk ? ' desde ' + esc(fmtDT(src.lastOk)) : ''}</div></div>`).join('')}
@@ -128,11 +137,12 @@
         <span class="fine" style="align-self:center;margin-left:auto">${lu ? 'Última atualização: ' + esc(fmtDT(lu)) : 'Ainda sem coleta.'}</span>
       </div></div></section>
       <div class="toolbar">${V.tabs([['ativas', 'Ativas', filt.length], ['favoritas', 'Favoritas', favs.length], ['arquivadas', 'Arquivadas', archived.length]], s.tab, 'noticiasv.tab')}</div>
-      ${shown.length ? '<div class="nw-list">' + shown.map(card).join('') + '</div>' : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
+      ${shown.length ? '<div class="nw-list">' + page.map(card).join('') + '</div>' + bar : V.empty('Nenhuma notícia por aqui ainda.', 'bell')}`;
   };
 
   /* ---------- Ações ---------- */
   const byId = id => list().find(n => nid(n) === id);
+  A.noticiasPg = el => { const s = st(); s.pg = (s.pg || 1) + Number(el.dataset.dir); P.render(); window.scrollTo(0, 0); };
   A.noticiaFav = el => { const on = prefToggle('fav', el.dataset.id); P.toast(on ? 'Notícia nas favoritas.' : 'Notícia tirada das favoritas.'); P.render(); };
   A.noticiaArq = el => {
     const u = U(), n = byId(el.dataset.id); if (!n) return;
