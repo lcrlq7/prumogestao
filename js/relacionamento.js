@@ -30,10 +30,11 @@
     'Certificado digital',
     'Alvará',
     'Licença sanitária e vigilância (quando houver)',
-    'Certidões negativas (CNDs)',
     'Documentos da contabilidade anterior (se for transferência)',
     'Emissão de notas fiscais (quem emite e se já emitiu a primeira)'
   ];
+  // itens que só algumas empresas têm: ficam fora do checklist padrão e aparecem como atalho em "Adicionar item"
+  const OPTIONAL_ITEMS = ['Certidões negativas (CNDs)'];
   const STATUS_CYCLE = ['pendente', 'andamento', 'concluido', 'na'];
   const STATUS_LABEL = { pendente: 'Pendente', andamento: 'Em andamento', concluido: 'Concluído', na: 'Não se aplica' };
   const STATUS_ICON = { pendente: 'clock', andamento: 'refresh', concluido: 'check', na: 'x' };
@@ -84,7 +85,7 @@
     const row = r => {
       const c = companyOf(r), pg = progress(r), stt = statusOf(r), resp = P.user(r.responsibleId);
       return `<tr class="${stt === 'atrasado' ? 'row-attn' : ''}">
-        <td><b>${esc(r.client)}</b>${c && c.code ? `<small class="muted"> · cód. ${esc(c.code)}</small>` : ''}</td>
+        <td class="relac-co"><div class="relac-cell">${V.btn('Abrir', { act: 'relacOpen', cls: 'sm ghost', icon: 'eye', attrs: `data-id="${r.id}"` })}<div class="relac-name"><b>${esc(r.client)}</b>${c && c.code ? `<small class="muted"> · cód. ${esc(c.code)}</small>` : ''}</div></div></td>
         <td class="mono nowrap">${c && c.cnpj ? esc(c.cnpj) : '<span class="muted">—</span>'}</td>
         <td class="nowrap">${esc(D.fmt(r.entryDate))}</td>
         <td>${c ? V.regime(c.regime) : '<span class="muted">—</span>'}</td>
@@ -92,7 +93,6 @@
         <td class="nowrap">${pg.done}/${pg.total}</td>
         <td class="nowrap">${r.nextReturn ? esc(D.fmt(r.nextReturn)) : '<span class="muted">—</span>'}</td>
         <td><span class="badge ${STATUS_CLS[stt]}">${icon(stt === 'concluido' ? 'check' : stt === 'atrasado' ? 'alert' : 'clock')}${STATUS_TXT[stt]}</span></td>
-        <td class="actions-col">${V.btn('Abrir', { act: 'relacOpen', cls: 'sm ghost', icon: 'eye', attrs: `data-id="${r.id}"` })}</td>
       </tr>`;
     };
     const actions = canSee(u) ? `${V.btn('Importar planilha', { act: 'relacImport', icon: 'file', cls: 'ghost' })}${V.btn('Exportar Excel', { act: 'relacExport', icon: 'download', cls: 'ghost' })}${V.btn('Nova empresa em onboarding', { act: 'relacCreate', icon: 'plus', cls: 'primary' })}` : '';
@@ -105,7 +105,7 @@
         <label class="field ${s.status ? 'on' : ''}"><span>Status</span><select data-set="relacv.status"><option value="">Todos</option><option value="em-dia" ${s.status === 'em-dia' ? 'selected' : ''}>Em dia</option><option value="atrasado" ${s.status === 'atrasado' ? 'selected' : ''}>Atrasado</option><option value="concluido" ${s.status === 'concluido' ? 'selected' : ''}>Concluído</option></select></label>
       </div></div></section>
       <div class="toolbar">${V.tabs([['onboarding', 'Em onboarding', onboarding.length], ['concluidos', 'Concluídos', concluidos.length]], s.tab, 'relacv.tab')}</div>
-      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>CNPJ</th><th>Entrada</th><th>Regime</th><th>Responsável</th><th>Checklist</th><th>Próximo retorno</th><th>Status</th><th class="actions-col"></th></tr></thead><tbody>
+      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl relac-tbl"><thead><tr><th class="relac-co">Empresa</th><th>CNPJ</th><th>Entrada</th><th>Regime</th><th>Responsável</th><th>Checklist</th><th>Próximo retorno</th><th>Status</th></tr></thead><tbody>
         ${shown.map(row).join('')}
       </tbody></table></div>` : V.empty(s.tab === 'concluidos' ? 'Nenhum onboarding concluído ainda.' : 'Nenhuma empresa em onboarding. Use "Nova empresa em onboarding".', 'alert'), { cls: 'flush' })}`;
   };
@@ -261,7 +261,9 @@
     if (!r || !canSee(u)) return;
     P.ui.modal({
       title: 'Adicionar item ao checklist', submit: 'Adicionar',
-      body: `<label class="field span3"><span>O que precisa ser feito (uma por linha)</span><textarea id="relac-item-tx" rows="3" placeholder="Ex.: Enviar contrato social atualizado"></textarea></label>`,
+      body: `<label class="field span3"><span>O que precisa ser feito (uma por linha)</span><textarea id="relac-item-tx" rows="3" placeholder="Ex.: Enviar contrato social atualizado"></textarea></label>
+        ${(() => { const has = new Set((r.checklist || []).map(i => norm(i.text))), opt = OPTIONAL_ITEMS.filter(t => !has.has(norm(t)));
+          return opt.length ? `<div class="relac-opt"><small class="muted">Itens opcionais:</small>${opt.map(t => V.btn('+ ' + t, { act: 'relacItemOpt', cls: 'sm ghost', attrs: `data-text="${esc(t)}"` })).join('')}</div>` : ''; })()}`,
       onSubmit: m => {
         const lines = $('#relac-item-tx', m).value.split('\n').map(s => s.trim()).filter(Boolean);
         if (!lines.length) throw new Error('Escreva pelo menos um item.');
@@ -270,6 +272,13 @@
         return false;
       }
     });
+  };
+  // atalho de item opcional: coloca o texto no campo (sem repetir)
+  A.relacItemOpt = el => {
+    const ta = $('#relac-item-tx'); if (!ta) return;
+    const t = el.dataset.text, lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
+    if (!lines.includes(t)) ta.value = lines.concat(t).join('\n');
+    el.disabled = true; ta.focus();
   };
   A.relacItemDel = el => {
     const u = U(), r = list().find(x => x.id === el.dataset.id);
