@@ -14,6 +14,8 @@
 
   const canManage = (u, deptId) => !!u && (P.isGlobal(u) || (u.role === 'manager' && u.deptId === deptId));
   const canHandle = (u, t) => !!u && !!t && canManage(u, t.deptId);
+  // criar/preencher o checklist é só do gestor; marcar os itens também é de quem recebeu a tarefa
+  const canCheck = (u, t) => !!u && !!t && (t.userId === u.id || canHandle(u, t));
 
   const api = P.api;
 
@@ -35,12 +37,12 @@
   V.taskExtra = (u, t) => {
     const base = origExtra ? origExtra(u, t) : '';
     ensureSubtasks(t);
-    const subs = t.subtasks, handle = canHandle(u, t);
+    const subs = t.subtasks, handle = canHandle(u, t), check = canCheck(u, t);
     if (!subs.length && !handle) return base;
     const done = subs.filter(s => s.done).length, pct = subs.length ? Math.round(done / subs.length * 100) : 0;
     return base + `<div class="task-sub">
       ${subs.length ? `<div class="task-sub-bar" title="${done} de ${subs.length} concluída(s)"><i style="width:${pct}%"></i></div>
-      <ul class="task-sub-list">${subs.map(s => `<li><label><input type="checkbox" data-act="toggleSubtask" data-id="${t.id}" data-sid="${s.id}" ${s.done ? 'checked' : ''} ${handle ? '' : 'disabled'}><span class="${s.done ? 'done' : ''}">${esc(s.text)}</span></label></li>`).join('')}</ul>` : ''}
+      <ul class="task-sub-list">${subs.map(s => `<li><label><input type="checkbox" data-act="toggleSubtask" data-id="${t.id}" data-sid="${s.id}" ${s.done ? 'checked' : ''} ${check ? '' : 'disabled'}><span class="${s.done ? 'done' : ''}">${esc(s.text)}</span></label></li>`).join('')}</ul>` : ''}
       ${handle ? V.btn('Adicionar subtarefa', { act: 'addSubtask', cls: 'sm ghost', icon: 'plus', attrs: `data-id="${t.id}"` }) : ''}
     </div>`;
   };
@@ -58,7 +60,7 @@
 
   A.toggleSubtask = el => {
     const t = db().tasks.find(x => x.id === el.dataset.id), u = U();
-    if (!canHandle(u, t)) return;
+    if (!canCheck(u, t)) return;
     const s = (t.subtasks || []).find(x => x.id === el.dataset.sid); if (!s) return;
     s.done = !s.done;
     P.store.save(); P.render();
