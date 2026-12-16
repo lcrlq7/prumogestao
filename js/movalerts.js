@@ -59,7 +59,7 @@
         : isStaff(u) ? (vi ? `<span class="fine" style="color:var(--good)">${icon('check')} Visto por você</span>` : V.btn('Marcar como visto', { act: 'movSeen', cls: 'sm primary', icon: 'eye', attrs: `data-id="${m.id}"` })) : '';
       const gest = !isStaff(u);
       return `<tr><td><b>${esc(m.client)}</b></td><td>${esc(m.text)}</td><td>${esc(P.actorName(m.by))}</td><td class="nowrap">${esc(m.at)}</td>
-        ${gest ? `<td class="nowrap">${n}/${req.length} ciente${req.length === 1 ? '' : 's'}</td><td class="nowrap">${seenFor(m, u).length} viu${seenFor(m, u).length === 1 ? '' : 'ram'}</td>` : ''}
+        ${gest ? `<td class="nowrap">${n}/${req.length} ciente${req.length === 1 ? '' : 's'}</td><td class="nowrap">${(k => k ? k + (k === 1 ? ' pessoa' : ' pessoas') : '<span class="muted">Ninguém</span>')(seenFor(m, u).length)}</td>` : ''}
         <td class="actions-col"><div class="row-actions">${action}${gest ? V.btn('Ver', { act: 'movDetails', cls: 'sm ghost', icon: 'eye', attrs: `data-id="${m.id}"` }) : ''}</div></td></tr>`;
     };
     return `${V.pageHead('Avisos de movimento', isStaff(u) ? 'Empresas com movimento que precisam de atenção. Marque como visto quando ler o aviso.' : 'Empresas com movimento que precisam de atenção de todo mundo — gestores, gerente e diretoria marcam ciente; a equipe marca visto.', canCreate(u) ? V.btn('Novo aviso', { act: 'movCreate', icon: 'plus', cls: 'primary' }) : '')}
@@ -68,7 +68,7 @@
         <label class="field"><span>Buscar</span><input type="search" value="${esc(s.q)}" data-set="movv.q" data-live placeholder="Empresa ou mensagem"></label>
       </div></div></section>
       <div class="toolbar">${V.tabs([['pendentes', 'Pendentes', pendentes.length], ['cientes', 'Todos cientes', cientes.length]], s.tab, 'movv.tab')}</div>
-      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Avisado por</th><th>Quando</th>${isStaff(u) ? '' : '<th>Ciente</th><th>Equipe viu</th>'}<th class="actions-col"></th></tr></thead><tbody>
+      ${V.card('', shown.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Empresa</th><th>Aviso</th><th>Avisado por</th><th>Quando</th>${isStaff(u) ? '' : '<th class="nowrap">Ciente</th><th class="nowrap">Equipe viu</th>'}<th class="actions-col"></th></tr></thead><tbody>
         ${shown.map(row).join('')}
       </tbody></table></div>` : V.empty(s.tab === 'cientes' ? 'Nenhum aviso com todo mundo ciente ainda.' : 'Nenhuma empresa com aviso de movimento no momento.', 'alert'), { cls: 'flush' })}`;
   };
