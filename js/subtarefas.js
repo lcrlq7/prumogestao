@@ -22,15 +22,16 @@
   // preenche o checklist uma vez, na primeira vez que a tarefa aparece na tela — se não tem nada salvo ainda.
   // Só usa o modelo que o próprio gestor cadastrou em "Modelos de subtarefas" para a atividade (outras
   // atividades já cadastradas, marcadas como subtarefas dela); sem isso, começa vazio e o gestor preenche.
+  // Tarefas pendentes acompanham o modelo: se o gestor cadastrou/ampliou o modelo depois que a tarefa já
+  // tinha aparecido (e ficado com a lista vazia), os itens que faltam são incluídos. Itens manuais e já
+  // marcados são preservados; tarefas concluídas não mudam.
   const ensureSubtasks = t => {
-    if (t.subtasks !== undefined) return;
     const act = t.activityId ? P.act(t.activityId) : null;
-    if (act && Array.isArray(act.subtaskTemplate)) {
-      t.subtasks = act.subtaskTemplate.map(id => P.act(id)).filter(Boolean)
-        .map(ref => ({ id: P.uid('sb'), text: ref.name, done: false, refActivityId: ref.id }));
-      return;
-    }
-    t.subtasks = [];
+    const refs = act && Array.isArray(act.subtaskTemplate) ? act.subtaskTemplate.map(id => P.act(id)).filter(Boolean) : [];
+    if (!Array.isArray(t.subtasks)) t.subtasks = [];
+    else if (t.status && t.status !== 'pendente') return;
+    const have = new Set(t.subtasks.map(x => x.refActivityId).filter(Boolean));
+    refs.forEach(ref => { if (!have.has(ref.id)) t.subtasks.push({ id: P.uid('sb'), text: ref.name, done: false, refActivityId: ref.id }); });
   };
 
   const origExtra = V.taskExtra;
